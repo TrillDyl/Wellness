@@ -1,17 +1,19 @@
-//
-//  WellnessApp.swift
-//  Wellness
-//
-//  Created by Dylan K on 7/8/26.
-//
-
 import SwiftUI
+import SwiftData
 
 @main
 struct WellnessApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .preferredColorScheme(.dark)
         }
+        .modelContainer(for: [
+            WorkoutSession.self,
+            ExerciseLog.self,
+            SetLog.self,
+            WellnessEntry.self,
+            DailyTaskCompletion.self
+        ])
     }
 }
