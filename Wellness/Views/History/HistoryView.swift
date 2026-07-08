@@ -4,6 +4,7 @@ import Charts
 
 struct HistoryView: View {
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
+    @Query(sort: \WellnessEntry.date) private var wellnessEntries: [WellnessEntry]
 
     @State private var selectedExerciseId: String = ExerciseCatalog.allExercises.first?.id ?? ""
 
@@ -11,21 +12,135 @@ struct HistoryView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    bodyweightSection
                     exerciseProgressionSection
                     recentSessionsSection
                 }
                 .padding()
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Color.black)
             .navigationTitle("History")
             .navigationBarTitleDisplayMode(.inline)
         }
     }
 
+    @ViewBuilder
+    private var bodyweightSection: some View {
+        let data = wellnessEntries
+            .filter { $0.bodyweight > 0 }
+            .map { (date: $0.date, value: $0.bodyweight) }
+
+        if data.count >= 2 {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Bodyweight")
+                            .font(.title3.bold())
+                        if let latest = data.last {
+                            let weightStr = latest.value.truncatingRemainder(dividingBy: 1) == 0
+                                ? "\(Int(latest.value))"
+                                : String(format: "%.1f", latest.value)
+                            Text("\(weightStr) lbs")
+                                .font(.system(size: 28, weight: .bold, design: .monospaced))
+                                .foregroundStyle(AppTheme.accent)
+                        }
+                    }
+                    Spacer()
+                    if data.count >= 2 {
+                        let first = data.first!.value
+                        let last = data.last!.value
+                        let diff = last - first
+                        let diffStr = diff >= 0
+                            ? "+\(String(format: "%.1f", diff))"
+                            : String(format: "%.1f", diff)
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("Change")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                            Text("\(diffStr) lbs")
+                                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(diff <= 0 ? AppTheme.success : AppTheme.warning)
+                        }
+                    }
+                }
+
+                Chart {
+                    ForEach(Array(data.enumerated()), id: \.offset) { _, point in
+                        LineMark(
+                            x: .value("Date", point.date),
+                            y: .value("Weight", point.value)
+                        )
+                        .foregroundStyle(AppTheme.accent)
+                        .interpolationMethod(.catmullRom)
+                        .lineStyle(StrokeStyle(lineWidth: 2.5))
+
+                        AreaMark(
+                            x: .value("Date", point.date),
+                            y: .value("Weight", point.value)
+                        )
+                        .foregroundStyle(
+                            LinearGradient(
+                                colors: [AppTheme.accent.opacity(0.3), AppTheme.accent.opacity(0.0)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                        )
+                        .interpolationMethod(.catmullRom)
+
+                        PointMark(
+                            x: .value("Date", point.date),
+                            y: .value("Weight", point.value)
+                        )
+                        .foregroundStyle(AppTheme.accent)
+                        .symbolSize(25)
+                    }
+                }
+                .chartYScale(domain: .automatic(includesZero: false))
+                .chartYAxis {
+                    AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.3))
+                            .foregroundStyle(AppTheme.textTertiary)
+                        AxisValueLabel()
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .automatic(desiredCount: 5)) { _ in
+                        AxisGridLine(stroke: StrokeStyle(lineWidth: 0.3))
+                            .foregroundStyle(AppTheme.textTertiary)
+                        AxisValueLabel()
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                }
+                .frame(height: 220)
+
+                let weights = data.map(\.value)
+                Text("\(data.count) entries · \(String(format: "%.1f", weights.min() ?? 0))–\(String(format: "%.1f", weights.max() ?? 0)) lbs")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textTertiary)
+            }
+            .cardStyle()
+        } else {
+            VStack(spacing: 8) {
+                Image(systemName: "scalemass.fill")
+                    .font(.title)
+                    .foregroundStyle(AppTheme.textTertiary)
+                Text("Log bodyweight in the Stats tab to see your trend here")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textTertiary)
+                    .multilineTextAlignment(.center)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 24)
+            .cardStyle()
+        }
+    }
+
     private var exerciseProgressionSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Exercise Progression")
-                .font(.headline)
+                .font(.title3.bold())
 
             Picker("Exercise", selection: $selectedExerciseId) {
                 ForEach([DayType.push, .pull, .legs], id: \.self) { category in
@@ -120,7 +235,7 @@ struct HistoryView: View {
     private var recentSessionsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Recent Sessions")
-                .font(.headline)
+                .font(.title3.bold())
 
             if sessions.isEmpty {
                 Text("No workouts logged yet")

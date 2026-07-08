@@ -71,6 +71,7 @@ struct HomeView: View {
                 }
                 .padding(.vertical)
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Color.black)
             .navigationTitle("PPL Tracker")
             .navigationBarTitleDisplayMode(.inline)

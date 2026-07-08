@@ -22,7 +22,7 @@ struct StepperDoubleInput: View {
             } label: {
                 Image(systemName: "minus")
                     .font(.system(size: 14, weight: .bold))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
@@ -32,10 +32,20 @@ struct StepperDoubleInput: View {
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.center)
                 .font(.system(size: 18, weight: .semibold, design: .monospaced))
-                .frame(width: 70, height: 36)
+                .frame(width: 70, height: 40)
                 .background(Color.black.opacity(0.3))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .focused($isFocused)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") {
+                            isFocused = false
+                        }
+                        .fontWeight(.semibold)
+                        .tint(AppTheme.accent)
+                    }
+                }
                 .onChange(of: isFocused) { _, focused in
                     if !focused {
                         if let parsed = Double(textValue) {
@@ -59,7 +69,7 @@ struct StepperDoubleInput: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .bold))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
@@ -100,7 +110,7 @@ struct StepperIntInput: View {
             } label: {
                 Image(systemName: "minus")
                     .font(.system(size: 14, weight: .bold))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }
@@ -110,10 +120,20 @@ struct StepperIntInput: View {
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
                 .font(.system(size: 18, weight: .semibold, design: .monospaced))
-                .frame(width: 50, height: 36)
+                .frame(width: 50, height: 40)
                 .background(Color.black.opacity(0.3))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
                 .focused($isFocused)
+                .toolbar {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button("Done") {
+                            isFocused = false
+                        }
+                        .fontWeight(.semibold)
+                        .tint(AppTheme.accent)
+                    }
+                }
                 .onChange(of: isFocused) { _, focused in
                     if !focused {
                         if let parsed = Int(textValue) {
@@ -138,7 +158,7 @@ struct StepperIntInput: View {
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 14, weight: .bold))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
             }

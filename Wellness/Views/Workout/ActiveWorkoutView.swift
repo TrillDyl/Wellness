@@ -65,6 +65,7 @@ struct ActiveWorkoutView: View {
                     }
                     .padding()
                 }
+                .scrollDismissesKeyboard(.interactively)
                 .background(Color.black)
 
                 if showSuccess {

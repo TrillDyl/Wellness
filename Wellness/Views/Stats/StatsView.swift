@@ -6,7 +6,7 @@ struct StatsView: View {
     @Environment(\.modelContext) private var modelContext
 
     @State private var sleep: Double = 7.5
-    @State private var bodyweight: Double = 0
+    @State private var bodyweight: Double = 159
     @State private var water: Double = 64
     @State private var energy: Int = 3
     @State private var mood: Int = 3
@@ -30,6 +30,7 @@ struct StatsView: View {
                 }
                 .padding()
             }
+            .scrollDismissesKeyboard(.interactively)
             .background(Color.black)
             .navigationTitle("Stats")
             .navigationBarTitleDisplayMode(.inline)
@@ -41,64 +42,66 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 Text("Daily Check-In")
-                    .font(.headline)
+                    .font(.title3.bold())
                 Spacer()
                 if todayEntry != nil {
                     Text("Editing today's entry")
                         .font(.caption)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(AppTheme.warning.opacity(0.2))
                         .foregroundStyle(AppTheme.warning)
+                        .clipShape(Capsule())
                 }
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Sleep (hours)")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Sleep", systemImage: "moon.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.sleepPurple)
                 StepperDoubleInput(label: "hr", value: $sleep, step: 0.5, minimum: 0, maximum: 24, decimals: 1)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Bodyweight (lbs)")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Bodyweight", systemImage: "scalemass.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.accent)
                 StepperDoubleInput(label: "lb", value: $bodyweight, step: 0.5, minimum: 0, maximum: 999, decimals: 1)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Water (oz)")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Water", systemImage: "drop.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.cyan)
                 StepperDoubleInput(label: "oz", value: $water, step: 8, minimum: 0, maximum: 500, decimals: 0)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Energy")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Energy", systemImage: "bolt.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.warning)
                 ratingSelector(value: $energy)
             }
 
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Mood")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textSecondary)
+            VStack(alignment: .leading, spacing: 6) {
+                Label("Mood", systemImage: "face.smiling.fill")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.success)
                 ratingSelector(value: $mood)
             }
 
-            ZStack {
-                Button {
-                    saveCheckIn()
-                } label: {
-                    Text(showSavedBanner ? "Saved!" : "Save Check-In")
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background(showSavedBanner ? AppTheme.success : AppTheme.accent)
-                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.buttonRadius))
-                }
-                .disabled(showSavedBanner)
+            Button {
+                saveCheckIn()
+            } label: {
+                Text(showSavedBanner ? "Saved!" : "Save Check-In")
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(showSavedBanner ? AppTheme.success : AppTheme.accent)
+                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.buttonRadius))
             }
+            .disabled(showSavedBanner)
         }
         .cardStyle()
     }
@@ -112,7 +115,8 @@ struct StatsView: View {
                 } label: {
                     Text("\(level)")
                         .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 44, height: 40)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 42)
                         .background(value.wrappedValue == level ? AppTheme.accent : AppTheme.cardBackgroundLighter)
                         .foregroundStyle(.white)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -129,7 +133,7 @@ struct StatsView: View {
             water = entry.water
             energy = entry.energy
             mood = entry.mood
-        } else if let lastEntry = entries.first {
+        } else if let lastEntry = entries.first, lastEntry.bodyweight > 0 {
             bodyweight = lastEntry.bodyweight
         }
     }
@@ -178,9 +182,9 @@ struct StatsView: View {
         if data.count >= 3 {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Bodyweight History")
-                    .font(.headline)
+                    .font(.title3.bold())
                 let weights = data.map(\.value)
-                Text("\(data.count) entries · \(String(format: "%.0f", weights.min() ?? 0))-\(String(format: "%.0f", weights.max() ?? 0)) lbs")
+                Text("\(data.count) entries · \(String(format: "%.1f", weights.min() ?? 0))–\(String(format: "%.1f", weights.max() ?? 0)) lbs")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
                 MiniLineChart(data: data, lineColor: AppTheme.accent, height: 180)
@@ -199,7 +203,7 @@ struct StatsView: View {
         if data.count >= 3 {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Sleep Trend")
-                    .font(.headline)
+                    .font(.title3.bold())
                 MiniLineChart(data: data, lineColor: AppTheme.sleepPurple, height: 160)
             }
             .cardStyle()
