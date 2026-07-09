@@ -81,7 +81,6 @@ struct HomeView: View {
     private var recentBodyweightData: [(date: Date, value: Double)] {
         wellnessEntries
             .filter { $0.bodyweight > 0 }
-            .suffix(14)
             .map { (date: $0.date, value: $0.bodyweight) }
     }
 }

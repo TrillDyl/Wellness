@@ -176,7 +176,6 @@ struct StatsView: View {
     private var bodyweightChart: some View {
         let data = entries
             .filter { $0.bodyweight > 0 }
-            .suffix(30)
             .map { (date: $0.date, value: $0.bodyweight) }
 
         if data.count >= 3 {
