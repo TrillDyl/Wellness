@@ -29,7 +29,7 @@ struct ExerciseCardView: View {
     private var statusColor: Color {
         switch recommendation.status {
         case .new: AppTheme.textSecondary
-        case .up: AppTheme.success
+        case .up, .mixed: AppTheme.success
         case .hold: AppTheme.warning
         }
     }
@@ -51,12 +51,7 @@ struct ExerciseCardView: View {
                         .foregroundStyle(AppTheme.textSecondary)
 
                     if let lastSets = recommendation.lastSets, !lastSets.isEmpty {
-                        let lastWeight = lastSets.first?.weight ?? 0
-                        let repsStr = lastSets.map { "\($0.reps)" }.joined(separator: ",")
-                        let weightStr = lastWeight.truncatingRemainder(dividingBy: 1) == 0
-                            ? "\(Int(lastWeight))"
-                            : String(format: "%.1f", lastWeight)
-                        Text("Last: \(weightStr)lb × \(repsStr)")
+                        Text(lastSetsText(lastSets))
                             .font(.system(size: 13))
                             .foregroundStyle(AppTheme.textTertiary)
                     }
@@ -75,6 +70,25 @@ struct ExerciseCardView: View {
         }
     }
 
+    private func lastSetsText(_ sets: [SetLog]) -> String {
+        let allSameWeight = Set(sets.map(\.weight)).count == 1
+        if allSameWeight {
+            let w = formatWeight(sets.first?.weight ?? 0)
+            let repsStr = sets.map { "\($0.reps)" }.joined(separator: ",")
+            return "Last: \(w)lb × \(repsStr)"
+        }
+        let parts = sets.map { set in
+            "\(formatWeight(set.weight))×\(set.reps)"
+        }
+        return "Last: \(parts.joined(separator: "  "))"
+    }
+
+    private func formatWeight(_ w: Double) -> String {
+        w.truncatingRemainder(dividingBy: 1) == 0
+            ? "\(Int(w))"
+            : String(format: "%.1f", w)
+    }
+
     private var expandedContent: some View {
         VStack(alignment: .leading, spacing: 12) {
             Divider()
@@ -86,12 +100,28 @@ struct ExerciseCardView: View {
                 .foregroundStyle(AppTheme.textSecondary)
 
             ForEach(setWeights.indices, id: \.self) { index in
-                SetInputRow(
-                    setNumber: index + 1,
-                    weight: $setWeights[index],
-                    reps: $setReps[index],
-                    weightStep: exercise.weightIncrement
-                )
+                VStack(spacing: 4) {
+                    if index < recommendation.targets.count {
+                        let target = recommendation.targets[index]
+                        if target.status == .up {
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.up.circle.fill")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(AppTheme.success)
+                                Text("Weight up!")
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(AppTheme.success)
+                                Spacer()
+                            }
+                        }
+                    }
+                    SetInputRow(
+                        setNumber: index + 1,
+                        weight: $setWeights[index],
+                        reps: $setReps[index],
+                        weightStep: exercise.weightIncrement
+                    )
+                }
             }
 
             HStack(spacing: 12) {
