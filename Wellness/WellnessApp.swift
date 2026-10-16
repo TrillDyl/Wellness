@@ -7,6 +7,7 @@ struct WellnessApp: App {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(.dark)
+                .task { await WeighInReminder.schedule() }
         }
         .modelContainer(for: [
             WorkoutSession.self,

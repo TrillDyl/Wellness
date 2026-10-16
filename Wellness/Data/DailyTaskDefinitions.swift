@@ -27,8 +27,7 @@ enum DailyTaskList {
         [
             DailyTask(id: "workout", label: "Complete \(type) workout", icon: "dumbbell.fill"),
             DailyTask(id: "walk", label: "Walk 15-20 min (post-meal ideal)", icon: "figure.walk"),
-            DailyTask(id: "water", label: "Hit daily water target", icon: "drop.fill"),
-            DailyTask(id: "checkin", label: "Log wellness check-in", icon: "chart.bar.fill"),
+            DailyTask(id: "checkin", label: "Weigh in (fasted)", icon: "scalemass.fill"),
         ]
     }
 
@@ -37,14 +36,12 @@ enum DailyTaskList {
         DailyTask(id: "zone2", label: "Zone 2 cardio (30-45 min)", icon: "heart.fill"),
         DailyTask(id: "hiit", label: "HIIT finisher (optional)", icon: "flame.fill"),
         DailyTask(id: "walk", label: "Walk 15-20 min (post-meal ideal)", icon: "figure.walk"),
-        DailyTask(id: "water", label: "Hit daily water target", icon: "drop.fill"),
-        DailyTask(id: "checkin", label: "Log wellness check-in", icon: "chart.bar.fill"),
+        DailyTask(id: "checkin", label: "Weigh in (fasted)", icon: "scalemass.fill"),
     ]
 
     private static let restTasks: [DailyTask] = [
         DailyTask(id: "stretch", label: "Light stretching / foam roll", icon: "figure.cooldown"),
         DailyTask(id: "walk", label: "Walk 15-20 min (post-meal ideal)", icon: "figure.walk"),
-        DailyTask(id: "water", label: "Hit daily water target", icon: "drop.fill"),
-        DailyTask(id: "checkin", label: "Log wellness check-in", icon: "chart.bar.fill"),
+        DailyTask(id: "checkin", label: "Weigh in (fasted)", icon: "scalemass.fill"),
     ]
 }

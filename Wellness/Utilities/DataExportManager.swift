@@ -94,8 +94,8 @@ enum DataExportManager {
         for exportEntry in imported.wellnessEntries {
             let entry = WellnessEntry(
                 date: exportEntry.date,
-                sleep: exportEntry.sleep,
                 bodyweight: exportEntry.bodyweight,
+                sleep: exportEntry.sleep,
                 water: exportEntry.water,
                 energy: exportEntry.energy,
                 mood: exportEntry.mood

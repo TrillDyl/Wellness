@@ -132,8 +132,6 @@ struct ProgramView: View {
             let items = [
                 "Walk 15-20 min daily (post-meal ideal)",
                 "Zone 2 cardio 120-150 min/week total",
-                "7-9 hours sleep",
-                "Water: ~half bodyweight (lbs) in oz",
                 "Protein: 0.7-1.0g per lb bodyweight",
                 "Creatine 3-5g, Vitamin D, Omega-3, Magnesium",
             ]
