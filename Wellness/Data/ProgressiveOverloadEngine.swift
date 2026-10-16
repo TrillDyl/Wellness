@@ -149,10 +149,15 @@ enum ProgressiveOverloadEngine {
         )
     }
 
+    /// Epley formula. A single rep is the weight itself.
+    static func estimatedOneRepMax(weight: Double, reps: Int) -> Double {
+        reps <= 1 ? weight : weight * (1 + Double(reps) / 30)
+    }
+
     /// Epley estimated 1RM, converted back to a working weight for `targetReps`,
     /// rounded down to the exercise's increment and never below a normal +1 increment.
     static func rebaselinedWeight(lastWeight: Double, lastReps: Int, targetReps: Int, increment: Double) -> Double {
-        let estimatedMax = lastWeight * (1 + Double(lastReps) / 30)
+        let estimatedMax = estimatedOneRepMax(weight: lastWeight, reps: lastReps)
         let raw = estimatedMax / (1 + Double(targetReps) / 30)
         let rounded = (raw / increment).rounded(.down) * increment
         return max(rounded, lastWeight + increment)

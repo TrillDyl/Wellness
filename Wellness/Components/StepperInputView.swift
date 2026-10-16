@@ -7,45 +7,26 @@ struct StepperDoubleInput: View {
     var minimum: Double = 0
     var maximum: Double = 9999
     var decimals: Int = 1
+    var fieldWidth: CGFloat = 64
 
     @FocusState private var isFocused: Bool
     @State private var textValue: String = ""
 
     var body: some View {
-        HStack(spacing: 8) {
-            Button {
-                let newValue = max(minimum, value - step)
-                value = newValue
-                syncText()
-                HapticManager.selection()
-                isFocused = false
-            } label: {
-                Image(systemName: "minus")
-                    .font(.system(.subheadline, weight: .bold))
-                    .frame(width: 40, height: 40)
-                    .background(AppTheme.cardBackgroundLighter)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
-
+        StepperShell(label: label, onDecrement: {
+            value = max(minimum, value - step)
+            syncText()
+            isFocused = false
+        }, onIncrement: {
+            value = min(maximum, value + step)
+            syncText()
+            isFocused = false
+        }) {
             TextField("0", text: $textValue)
                 .keyboardType(.decimalPad)
-                .multilineTextAlignment(.center)
-                .font(.system(.title3, design: .rounded, weight: .semibold).monospacedDigit())
-                .frame(width: 70, height: 40)
-                .background(Color.black.opacity(0.3))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .stepperField(width: fieldWidth)
                 .focused($isFocused)
-                .toolbar {
-                    ToolbarItemGroup(placement: .keyboard) {
-                        Spacer()
-                        Button("Done") {
-                            isFocused = false
-                        }
-                        .fontWeight(.semibold)
-                        .tint(AppTheme.accent)
-                    }
-                }
+                .keyboardDoneButton($isFocused)
                 .onChange(of: isFocused) { _, focused in
                     if !focused {
                         if let parsed = Double(textValue) {
@@ -54,26 +35,6 @@ struct StepperDoubleInput: View {
                         syncText()
                     }
                 }
-
-            Text(label)
-                .font(.footnote)
-                .foregroundStyle(AppTheme.textSecondary)
-                .frame(width: 20, alignment: .leading)
-
-            Button {
-                let newValue = min(maximum, value + step)
-                value = newValue
-                syncText()
-                HapticManager.selection()
-                isFocused = false
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(.subheadline, weight: .bold))
-                    .frame(width: 40, height: 40)
-                    .background(AppTheme.cardBackgroundLighter)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
         }
         .onAppear { syncText() }
         .onChange(of: value) { _, _ in
@@ -96,44 +57,26 @@ struct StepperIntInput: View {
     var step: Int = 1
     var minimum: Int = 0
     var maximum: Int = 999
+    var fieldWidth: CGFloat = 40
 
     @FocusState private var isFocused: Bool
     @State private var textValue: String = ""
 
     var body: some View {
-        HStack(spacing: 8) {
-            Button {
-                value = max(minimum, value - step)
-                syncText()
-                HapticManager.selection()
-                isFocused = false
-            } label: {
-                Image(systemName: "minus")
-                    .font(.system(.subheadline, weight: .bold))
-                    .frame(width: 40, height: 40)
-                    .background(AppTheme.cardBackgroundLighter)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
-
+        StepperShell(label: label, onDecrement: {
+            value = max(minimum, value - step)
+            syncText()
+            isFocused = false
+        }, onIncrement: {
+            value = min(maximum, value + step)
+            syncText()
+            isFocused = false
+        }) {
             TextField("0", text: $textValue)
                 .keyboardType(.numberPad)
-                .multilineTextAlignment(.center)
-                .font(.system(.title3, design: .rounded, weight: .semibold).monospacedDigit())
-                .frame(width: 50, height: 40)
-                .background(Color.black.opacity(0.3))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .stepperField(width: fieldWidth)
                 .focused($isFocused)
-                .toolbar {
-                    ToolbarItemGroup(placement: .keyboard) {
-                        Spacer()
-                        Button("Done") {
-                            isFocused = false
-                        }
-                        .fontWeight(.semibold)
-                        .tint(AppTheme.accent)
-                    }
-                }
+                .keyboardDoneButton($isFocused)
                 .onChange(of: isFocused) { _, focused in
                     if !focused {
                         if let parsed = Int(textValue) {
@@ -142,27 +85,6 @@ struct StepperIntInput: View {
                         syncText()
                     }
                 }
-
-            if !label.isEmpty {
-                Text(label)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .frame(width: 20, alignment: .leading)
-            }
-
-            Button {
-                value = min(maximum, value + step)
-                syncText()
-                HapticManager.selection()
-                isFocused = false
-            } label: {
-                Image(systemName: "plus")
-                    .font(.system(.subheadline, weight: .bold))
-                    .frame(width: 40, height: 40)
-                    .background(AppTheme.cardBackgroundLighter)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
         }
         .onAppear { syncText() }
         .onChange(of: value) { _, _ in
@@ -172,5 +94,65 @@ struct StepperIntInput: View {
 
     private func syncText() {
         textValue = "\(value)"
+    }
+}
+
+/// − [field] + in one rounded container, each button a full 44pt tap target.
+private struct StepperShell<Field: View>: View {
+    let label: String
+    let onDecrement: () -> Void
+    let onIncrement: () -> Void
+    @ViewBuilder let field: Field
+
+    var body: some View {
+        HStack(spacing: 0) {
+            stepButton("Decrease", systemImage: "minus", action: onDecrement)
+
+            field
+
+            if !label.isEmpty {
+                Text(label)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .padding(.trailing, AppTheme.Spacing.xs)
+            }
+
+            stepButton("Increase", systemImage: "plus", action: onIncrement)
+        }
+        .background(AppTheme.cardBackgroundLighter, in: .rect(cornerRadius: AppTheme.buttonRadius))
+    }
+
+    private func stepButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            HapticManager.selection()
+        } label: {
+            Label(title, systemImage: systemImage)
+                .labelStyle(.iconOnly)
+                .font(.system(.subheadline, weight: .bold))
+                .foregroundStyle(AppTheme.textPrimary)
+                .frame(width: AppTheme.minTapTarget, height: AppTheme.minTapTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
+    }
+}
+
+private extension View {
+    func keyboardDoneButton(_ focus: FocusState<Bool>.Binding) -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { focus.wrappedValue = false }
+                    .bold()
+            }
+        }
+    }
+
+    func stepperField(width: CGFloat) -> some View {
+        multilineTextAlignment(.center)
+            .font(.system(.title3, design: .rounded, weight: .semibold).monospacedDigit())
+            .frame(width: width, height: AppTheme.minTapTarget)
     }
 }

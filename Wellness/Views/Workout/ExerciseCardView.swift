@@ -5,16 +5,21 @@ struct ExerciseCardView: View {
     let recommendation: OverloadRecommendation
     @Binding var setWeights: [Double]
     @Binding var setReps: [Int]
-    @State private var isExpanded = false
+    @Binding var setDone: [Bool]
+    @Binding var isExpanded: Bool
+    let onSetComplete: () -> Void
+
+    private var doneCount: Int { setDone.filter(\.self).count }
+    private var allDone: Bool { !setDone.isEmpty && doneCount == setDone.count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Button {
-                withAnimation(.easeInOut(duration: 0.25)) {
+                withAnimation(AppTheme.Motion.standard) {
                     isExpanded.toggle()
                 }
             } label: {
-                collapsedContent
+                header
             }
             .buttonStyle(.plain)
 
@@ -24,6 +29,10 @@ struct ExerciseCardView: View {
             }
         }
         .cardStyle()
+        .overlay {
+            RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                .strokeBorder(allDone ? AppTheme.success.opacity(0.5) : .clear, lineWidth: 1.5)
+        }
     }
 
     private var statusColor: Color {
@@ -34,40 +43,73 @@ struct ExerciseCardView: View {
         }
     }
 
-    private var collapsedContent: some View {
-        HStack(spacing: 12) {
-            Circle()
-                .fill(statusColor)
-                .frame(width: 10, height: 10)
+    private var header: some View {
+        HStack(spacing: AppTheme.Spacing.md) {
+            progressRing
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: AppTheme.Spacing.xs) {
                 Text(exercise.name)
-                    .font(.system(.callout, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.textPrimary)
 
-                HStack(spacing: 12) {
+                HStack(spacing: AppTheme.Spacing.sm) {
                     Text(exercise.repRangeText)
-                        .font(.footnote)
+                        .font(AppTheme.Typography.number)
                         .foregroundStyle(AppTheme.textSecondary)
 
                     if let lastSets = recommendation.lastSets, !lastSets.isEmpty {
                         Text(lastSetsText(lastSets))
                             .font(.footnote)
                             .foregroundStyle(AppTheme.textTertiary)
+                            .lineLimit(1)
                     }
                 }
 
-                Text(recommendation.note)
+                Label(recommendation.note, systemImage: statusSymbol)
                     .font(.system(.caption, weight: .medium))
                     .foregroundStyle(statusColor)
             }
 
-            Spacer()
+            Spacer(minLength: 0)
 
-            Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+            Image(systemName: "chevron.down")
                 .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(AppTheme.textTertiary)
+                .rotationEffect(.degrees(isExpanded ? 180 : 0))
+                .accessibilityHidden(true)
         }
+        .contentShape(.rect)
+    }
+
+    private var statusSymbol: String {
+        switch recommendation.status {
+        case .new: "sparkles"
+        case .up, .mixed: "arrow.up.right"
+        case .hold: "equal"
+        }
+    }
+
+    private var progressRing: some View {
+        ZStack {
+            Circle()
+                .stroke(AppTheme.cardBackgroundLighter, lineWidth: 4)
+            Circle()
+                .trim(from: 0, to: setDone.isEmpty ? 0 : Double(doneCount) / Double(setDone.count))
+                .stroke(AppTheme.success, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            if allDone {
+                Image(systemName: "checkmark")
+                    .font(.system(.caption, weight: .heavy))
+                    .foregroundStyle(AppTheme.success)
+            } else {
+                Text("\(doneCount)/\(setDone.count)")
+                    .font(.system(.caption2, design: .rounded, weight: .bold).monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .frame(width: 40, height: 40)
+        .animation(AppTheme.Motion.standard, value: doneCount)
+        .accessibilityLabel("\(doneCount) of \(setDone.count) sets done")
     }
 
     private func lastSetsText(_ sets: [SetLog]) -> String {
@@ -75,12 +117,10 @@ struct ExerciseCardView: View {
         if allSameWeight {
             let w = formatWeight(sets.first?.weight ?? 0)
             let repsStr = sets.map { "\($0.reps)" }.joined(separator: ",")
-            return "Last: \(w)lb × \(repsStr)"
+            return "Last \(w) × \(repsStr)"
         }
-        let parts = sets.map { set in
-            "\(formatWeight(set.weight))×\(set.reps)"
-        }
-        return "Last: \(parts.joined(separator: "  "))"
+        let parts = sets.map { "\(formatWeight($0.weight))×\($0.reps)" }
+        return "Last \(parts.joined(separator: " "))"
     }
 
     private func formatWeight(_ w: Double) -> String {
@@ -90,67 +130,73 @@ struct ExerciseCardView: View {
     }
 
     private var expandedContent: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
             Divider()
-                .background(AppTheme.textTertiary)
+                .overlay(AppTheme.separator)
+                .padding(.vertical, AppTheme.Spacing.sm)
 
             Text(exercise.notes)
                 .font(.footnote)
-                .italic()
                 .foregroundStyle(AppTheme.textSecondary)
 
+            columnHeaders
+
             ForEach(setWeights.indices, id: \.self) { index in
-                VStack(spacing: 4) {
-                    if index < recommendation.targets.count {
-                        let target = recommendation.targets[index]
-                        if target.status == .up {
-                            HStack(spacing: 4) {
-                                Image(systemName: "arrow.up.circle.fill")
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.success)
-                                Text("Weight up!")
-                                    .font(.system(.caption, weight: .medium))
-                                    .foregroundStyle(AppTheme.success)
-                                Spacer()
-                            }
-                        }
-                    }
-                    SetInputRow(
-                        setNumber: index + 1,
-                        weight: $setWeights[index],
-                        reps: $setReps[index],
-                        weightStep: exercise.weightIncrement
-                    )
-                }
+                SetInputRow(
+                    setNumber: index + 1,
+                    weight: $setWeights[index],
+                    reps: $setReps[index],
+                    isComplete: $setDone[index],
+                    weightStep: exercise.weightIncrement,
+                    isWeightUp: index < recommendation.targets.count && recommendation.targets[index].status == .up,
+                    onComplete: onSetComplete
+                )
             }
 
-            HStack(spacing: 12) {
-                Button {
-                    let lastWeight = setWeights.last ?? 0
-                    let lastReps = setReps.last ?? exercise.repRangeMin
-                    setWeights.append(lastWeight)
-                    setReps.append(lastReps)
+            HStack(spacing: AppTheme.Spacing.sm) {
+                Button("Add Set", systemImage: "plus") {
+                    setWeights.append(setWeights.last ?? 0)
+                    setReps.append(setReps.last ?? exercise.repRangeMin)
+                    setDone.append(false)
                     HapticManager.impact(.light)
-                } label: {
-                    Label("Add Set", systemImage: "plus")
-                        .font(.system(.footnote, weight: .medium))
-                        .foregroundStyle(AppTheme.accent)
                 }
+                .tint(AppTheme.accent)
 
                 if setWeights.count > 1 {
-                    Button {
+                    Button("Remove Set", systemImage: "minus") {
                         setWeights.removeLast()
                         setReps.removeLast()
+                        setDone.removeLast()
                         HapticManager.impact(.light)
-                    } label: {
-                        Label("Remove Set", systemImage: "minus")
-                            .font(.system(.footnote, weight: .medium))
-                            .foregroundStyle(AppTheme.textSecondary)
                     }
+                    .tint(AppTheme.textSecondary)
                 }
+
+                Spacer()
+
+                Label("\(exercise.restSeconds / 60) min rest", systemImage: "timer")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textTertiary)
             }
-            .padding(.top, 4)
+            .font(.system(.footnote, weight: .semibold))
+            .buttonStyle(.bordered)
+            .padding(.top, AppTheme.Spacing.xs)
         }
-        .padding(.top, 8)
+    }
+
+    private var columnHeaders: some View {
+        HStack(spacing: AppTheme.Spacing.sm) {
+            Text("SET")
+                .frame(width: AppTheme.minTapTarget)
+            Text("LB")
+                .frame(width: AppTheme.minTapTarget * 2 + 64)
+            Text("REPS")
+                .frame(width: AppTheme.minTapTarget * 2 + 40)
+        }
+        .font(AppTheme.Typography.chip)
+        .tracking(0.8)
+        .foregroundStyle(AppTheme.textTertiary)
+        .padding(.top, AppTheme.Spacing.xs)
+        .accessibilityHidden(true)
     }
 }

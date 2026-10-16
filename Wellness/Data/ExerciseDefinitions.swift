@@ -61,6 +61,11 @@ struct ExerciseDefinition: Identifiable {
     var repRangeText: String {
         "\(defaultSets)×\(repRangeMin)-\(repRangeMax)"
     }
+
+    /// Heavy compounds (bottom of range ≤ 5 reps) get 3 min, everything else 2 min.
+    var restSeconds: Int {
+        repRangeMin <= 5 ? 180 : 120
+    }
 }
 
 enum ExerciseCatalog {

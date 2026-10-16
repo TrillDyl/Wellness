@@ -24,6 +24,7 @@ struct StatsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    StrengthProgressView()
                     checkInForm
                     bodyweightChart
                     sleepChart
@@ -31,7 +32,7 @@ struct StatsView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.black)
+            .background(AppTheme.background)
             .navigationTitle("Stats")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { loadTodayValues() }

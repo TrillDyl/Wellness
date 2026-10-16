@@ -10,6 +10,11 @@ struct ActiveWorkoutView: View {
 
     @State private var setWeights: [[Double]] = []
     @State private var setReps: [[Int]] = []
+    @State private var setDone: [[Bool]] = []
+    @State private var expanded: [Bool] = []
+    @State private var restEndDate: Date?
+    @State private var restTotal = 120
+    @State private var startedAt = Date.now
     @State private var showSuccess = false
 
     private var exercises: [ExerciseDefinition] {
@@ -27,74 +32,138 @@ struct ActiveWorkoutView: View {
         }
     }
 
+    private var totalSets: Int { setDone.joined().count }
+    private var doneSets: Int { setDone.joined().filter(\.self).count }
+
     var body: some View {
         NavigationStack {
             ZStack {
                 ScrollView {
-                    VStack(spacing: 12) {
-                        if let last = lastSession {
-                            Text("Last session: \(last.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())")
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textTertiary)
-                        }
+                    VStack(spacing: AppTheme.cardSpacing) {
+                        progressHeader
 
+                        let recs = recommendations
                         ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
                             if index < setWeights.count {
                                 ExerciseCardView(
                                     exercise: exercise,
-                                    recommendation: recommendations[index],
+                                    recommendation: recs[index],
                                     setWeights: $setWeights[index],
-                                    setReps: $setReps[index]
-                                )
+                                    setReps: $setReps[index],
+                                    setDone: $setDone[index],
+                                    isExpanded: $expanded[index]
+                                ) {
+                                    setCompleted(exerciseIndex: index)
+                                }
                             }
                         }
-
-                        Button {
-                            finishWorkout()
-                        } label: {
-                            Text("Finish Workout")
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 16)
-                                .background(AppTheme.accent)
-                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.buttonRadius))
-                        }
-                        .padding(.top, 8)
-                        .padding(.bottom, 40)
                     }
                     .padding()
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .background(Color.black)
+                .background(AppTheme.background)
+                .safeAreaInset(edge: .bottom) {
+                    bottomBar
+                }
 
                 if showSuccess {
                     successOverlay
                 }
             }
-            .navigationTitle(dayType.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    Button("Cancel", systemImage: "xmark") {
                         onDismiss()
                     }
-                    .foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .principal) {
                     Label(dayType.displayName, systemImage: dayType.symbol)
                         .labelStyle(.titleAndIcon)
                         .font(.headline)
+                        .foregroundStyle(dayType.tint)
                 }
             }
         }
         .onAppear { initializeSets() }
     }
 
+    private var progressHeader: some View {
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("\(doneSets)/\(totalSets)")
+                        .font(AppTheme.Typography.heroNumber)
+                        .contentTransition(.numericText())
+                    Text("sets done")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text(startedAt, style: .timer)
+                        .font(AppTheme.Typography.metric)
+                        .monospacedDigit()
+                    Text("elapsed")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+            ProgressView(value: Double(doneSets), total: Double(max(totalSets, 1)))
+                .tint(dayType.tint)
+            if let last = lastSession {
+                Text("Last \(dayType.displayName.lowercased()) session \(last.date, format: .relative(presentation: .named))")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textTertiary)
+            }
+        }
+        .animation(AppTheme.Motion.standard, value: doneSets)
+        .padding(.bottom, AppTheme.Spacing.sm)
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing: AppTheme.Spacing.sm) {
+            RestTimerBar(endDate: $restEndDate, totalSeconds: restTotal, tint: dayType.tint)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+
+            Button {
+                finishWorkout()
+            } label: {
+                Label("Finish Workout", systemImage: "flag.checkered")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(doneSets == totalSets && totalSets > 0 ? AppTheme.success : dayType.tint)
+        }
+        .padding(.horizontal)
+        .padding(.bottom, AppTheme.Spacing.sm)
+        .animation(AppTheme.Motion.standard, value: restEndDate)
+    }
+
     private func initializeSets() {
         let recs = recommendations
         setWeights = recs.map { rec in rec.targets.map(\.weight) }
         setReps = recs.map { rec in rec.targets.map(\.reps) }
+        setDone = recs.map { rec in rec.targets.map { _ in false } }
+        expanded = recs.indices.map { $0 == 0 }
+        startedAt = .now
+    }
+
+    private func setCompleted(exerciseIndex index: Int) {
+        let exercise = exercises[index]
+        restTotal = exercise.restSeconds
+        restEndDate = Date.now.addingTimeInterval(TimeInterval(exercise.restSeconds))
+
+        // Exercise finished — fold it up and open the next one still to do.
+        if setDone[index].allSatisfy(\.self) {
+            withAnimation(AppTheme.Motion.standard) {
+                expanded[index] = false
+                if let next = setDone.indices.first(where: { $0 > index && !setDone[$0].allSatisfy(\.self) }) {
+                    expanded[next] = true
+                }
+            }
+        }
     }
 
     private func finishWorkout() {
@@ -131,7 +200,9 @@ struct ActiveWorkoutView: View {
         HapticManager.notification(.success)
         withAnimation { showSuccess = true }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        restEndDate = nil
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
             onDismiss()
         }
     }

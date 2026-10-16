@@ -4,23 +4,61 @@ struct SetInputRow: View {
     let setNumber: Int
     @Binding var weight: Double
     @Binding var reps: Int
+    @Binding var isComplete: Bool
     var weightStep: Double = 5.0
+    var isWeightUp = false
+    var onComplete: () -> Void = {}
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text("S\(setNumber)")
-                .font(.system(.footnote, design: .rounded, weight: .semibold).monospacedDigit())
-                .foregroundStyle(AppTheme.textSecondary)
-                .frame(width: 28)
+        HStack(spacing: AppTheme.Spacing.sm) {
+            completeButton
 
-            StepperDoubleInput(label: "lb", value: $weight, step: weightStep, decimals: 1)
-
-            Text("×")
-                .font(.system(.callout, weight: .bold))
-                .foregroundStyle(AppTheme.textSecondary)
+            StepperDoubleInput(label: "", value: $weight, step: weightStep, decimals: 1)
+                .overlay(alignment: .topTrailing) {
+                    if isWeightUp && !isComplete {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.success)
+                            .background(Circle().fill(AppTheme.cardBackground))
+                            .offset(x: 4, y: -4)
+                            .accessibilityLabel("Weight increased")
+                    }
+                }
+                .opacity(isComplete ? 0.55 : 1)
 
             StepperIntInput(label: "", value: $reps, minimum: 1)
+                .opacity(isComplete ? 0.55 : 1)
         }
-        .padding(.vertical, 4)
+        .animation(AppTheme.Motion.quick, value: isComplete)
+    }
+
+    private var completeButton: some View {
+        Button {
+            isComplete.toggle()
+            if isComplete {
+                HapticManager.impact(.medium)
+                onComplete()
+            } else {
+                HapticManager.impact(.light)
+            }
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(isComplete ? AppTheme.success : AppTheme.cardBackgroundLighter)
+                if isComplete {
+                    Image(systemName: "checkmark")
+                        .font(.system(.headline, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .transition(.scale.combined(with: .opacity))
+                } else {
+                    Text("\(setNumber)")
+                        .font(AppTheme.Typography.metricSmall)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+            .frame(width: AppTheme.minTapTarget, height: AppTheme.minTapTarget)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isComplete ? "Set \(setNumber) complete" : "Complete set \(setNumber)")
     }
 }

@@ -16,12 +16,6 @@ struct HomeView: View {
         }
     }
 
-    private var dateString: String {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "EEEE, MMMM d"
-        return formatter.string(from: Date())
-    }
-
     private var todayType: DayType {
         DayType.scheduledToday()
     }
@@ -33,21 +27,22 @@ struct HomeView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(greeting)
                             .font(.title.bold())
-                        Text(dateString)
+                        Text(Date.now, format: .dateTime.weekday(.wide).month(.wide).day())
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    .padding(.horizontal)
+
+                    TodaySessionCard(dayType: todayType) {
+                        HapticManager.impact(.medium)
+                        selectedDayType = todayType
+                        selectedTab = 1
                     }
                     .padding(.horizontal)
 
                     WeekAtAGlanceView()
                         .cardStyle()
                         .padding(.horizontal)
-
-                    TodaySessionCard(dayType: todayType) {
-                        selectedDayType = todayType
-                        selectedTab = 1
-                    }
-                    .padding(.horizontal)
 
                     DailyChecklistView(dayType: todayType)
                         .padding(.horizontal)
@@ -72,7 +67,7 @@ struct HomeView: View {
                 .padding(.vertical)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.black)
+            .background(AppTheme.background)
             .navigationTitle("PPL Tracker")
             .navigationBarTitleDisplayMode(.inline)
         }
