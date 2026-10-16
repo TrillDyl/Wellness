@@ -24,6 +24,8 @@ struct SessionRowView: View {
                             .padding(.horizontal, AppTheme.Spacing.sm)
                             .padding(.vertical, AppTheme.Spacing.xxs)
                             .background(AppTheme.warning.opacity(0.15), in: .capsule)
+                            .lineLimit(1)
+                            .fixedSize()
                     }
                 }
                 Text(session.date, format: .dateTime.weekday(.wide).month(.abbreviated).day())
@@ -37,7 +39,7 @@ struct SessionRowView: View {
                 Text("\(WorkoutStats.formatVolume(WorkoutStats.volume(of: session))) lb")
                     .font(AppTheme.Typography.number)
                     .foregroundStyle(AppTheme.textPrimary)
-                Text("\(WorkoutStats.setCount(of: session)) sets")
+                Text("\(WorkoutStats.setCount(of: session)) \(WorkoutStats.setCount(of: session) == 1 ? "set" : "sets")")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textTertiary)
             }

@@ -16,6 +16,15 @@ struct ActiveWorkoutView: View {
     @State private var restTotal = 120
     @State private var startedAt = Date.now
     @State private var showSuccess = false
+    @State private var isLoaded = false
+    @State private var isSaving = false
+    @State private var showDiscardDialog = false
+    @State private var showFinishDialog = false
+    @State private var showNothingToSave = false
+    /// What the sets looked like before you touched anything, to tell whether there's work to lose.
+    @State private var freshExercises: [WorkoutDraft.ExerciseState] = []
+
+    @AppStorage(WorkoutDraft.storageKey) private var draftData: Data?
 
     private var exercises: [ExerciseDefinition] {
         ExerciseCatalog.exercises(for: dayType)
@@ -34,6 +43,27 @@ struct ActiveWorkoutView: View {
 
     private var totalSets: Int { setDone.joined().count }
     private var doneSets: Int { setDone.joined().filter(\.self).count }
+
+    private var currentExercises: [WorkoutDraft.ExerciseState] {
+        exercises.indices.compactMap { index in
+            guard index < setWeights.count else { return nil }
+            return WorkoutDraft.ExerciseState(
+                exerciseId: exercises[index].id,
+                weights: setWeights[index],
+                reps: setReps[index],
+                done: setDone[index]
+            )
+        }
+    }
+
+    private var currentDraft: WorkoutDraft {
+        WorkoutDraft(dayType: dayType, startedAt: startedAt, exercises: currentExercises,
+                     restEndDate: restEndDate, restTotal: restTotal)
+    }
+
+    private var hasUnsavedWork: Bool {
+        doneSets > 0 || currentExercises != freshExercises
+    }
 
     var body: some View {
         NavigationStack {
@@ -73,9 +103,26 @@ struct ActiveWorkoutView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel", systemImage: "xmark") {
-                        onDismiss()
+                    Button("Close", systemImage: "xmark") {
+                        if hasUnsavedWork {
+                            showDiscardDialog = true
+                        } else {
+                            draftData = nil
+                            onDismiss()
+                        }
                     }
+                    .confirmationDialog("Leave this workout?", isPresented: $showDiscardDialog, titleVisibility: .visible) {
+                        Button("Save for Later") { onDismiss() }
+                        Button("Discard Workout", role: .destructive) {
+                            draftData = nil
+                            onDismiss()
+                        }
+                        Button("Keep Going", role: .cancel) {}
+                    } message: {
+                        Text("Your sets are saved as a draft. You can pick up where you left off from Home or the Workout tab.")
+                    }
+                    // Keep dialog choices neutral; only destructive ones should read red.
+                    .tint(AppTheme.textPrimary)
                 }
                 ToolbarItem(placement: .principal) {
                     Label(dayType.displayName, systemImage: dayType.symbol)
@@ -86,6 +133,10 @@ struct ActiveWorkoutView: View {
             }
         }
         .onAppear { initializeSets() }
+        .onChange(of: currentDraft) { _, draft in
+            guard isLoaded, !isSaving else { return }
+            draftData = draft.encoded()
+        }
         .task { await RestNotifier.requestAuthorization() }
         .onChange(of: restEndDate) { _, newValue in
             if let newValue {
@@ -143,7 +194,11 @@ struct ActiveWorkoutView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
 
             Button {
-                finishWorkout()
+                if doneSets == totalSets {
+                    finishWorkout(checkedOnly: true)
+                } else {
+                    showFinishDialog = true
+                }
             } label: {
                 Label("Finish Workout", systemImage: "flag.checkered")
                     .font(.headline)
@@ -151,6 +206,26 @@ struct ActiveWorkoutView: View {
             }
             .buttonStyle(.glassProminent)
             .tint(doneSets == totalSets && totalSets > 0 ? AppTheme.success : dayType.tint)
+            .disabled(isSaving)
+            .confirmationDialog(
+                "\(totalSets - doneSets) set\(totalSets - doneSets == 1 ? "" : "s") not checked off",
+                isPresented: $showFinishDialog,
+                titleVisibility: .visible
+            ) {
+                if doneSets > 0 {
+                    Button("Save Checked Sets Only") { finishWorkout(checkedOnly: true) }
+                }
+                Button("Save All Entered Sets") { finishWorkout(checkedOnly: false) }
+                Button("Keep Going", role: .cancel) {}
+            } message: {
+                Text("Unchecked sets with no weight are never saved.")
+            }
+            .alert("Nothing to save", isPresented: $showNothingToSave) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Check off a set or enter a weight first.")
+            }
+            .tint(AppTheme.textPrimary)
         }
         .padding(.horizontal)
         .padding(.bottom, AppTheme.Spacing.sm)
@@ -158,12 +233,34 @@ struct ActiveWorkoutView: View {
     }
 
     private func initializeSets() {
+        guard !isLoaded else { return }
         let recs = recommendations
-        setWeights = recs.map { rec in rec.targets.map(\.weight) }
-        setReps = recs.map { rec in rec.targets.map(\.reps) }
-        setDone = recs.map { rec in rec.targets.map { _ in false } }
-        expanded = recs.indices.map { $0 == 0 }
-        startedAt = .now
+        freshExercises = exercises.indices.map { index in
+            WorkoutDraft.ExerciseState(
+                exerciseId: exercises[index].id,
+                weights: recs[index].targets.map(\.weight),
+                reps: recs[index].targets.map(\.reps),
+                done: recs[index].targets.map { _ in false }
+            )
+        }
+
+        let draft = WorkoutDraft.decode(draftData).flatMap { $0.dayType == dayType && !$0.isStale ? $0 : nil }
+        // Match saved sets by exercise ID so a program change can't shift them onto the wrong lift.
+        let states = freshExercises.map { fresh in
+            draft?.exercises.first { $0.exerciseId == fresh.exerciseId } ?? fresh
+        }
+        setWeights = states.map(\.weights)
+        setReps = states.map(\.reps)
+        setDone = states.map(\.done)
+
+        let firstOpen = setDone.firstIndex { !$0.allSatisfy(\.self) } ?? 0
+        expanded = states.indices.map { $0 == firstOpen }
+        startedAt = draft?.startedAt ?? .now
+        restTotal = draft?.restTotal ?? restTotal
+        if let end = draft?.restEndDate, end > .now {
+            restEndDate = end
+        }
+        isLoaded = true
     }
 
     private func setCompleted(exerciseIndex index: Int) {
@@ -182,7 +279,10 @@ struct ActiveWorkoutView: View {
         }
     }
 
-    private func finishWorkout() {
+    private func finishWorkout(checkedOnly: Bool) {
+        guard !isSaving else { return }
+        isSaving = true
+
         let session = WorkoutSession(date: Date(), dayType: dayType.rawValue)
         session.completedAt = Date()
 
@@ -191,15 +291,24 @@ struct ActiveWorkoutView: View {
             let log = ExerciseLog(exerciseId: exercise.id, order: index)
 
             for setIndex in setWeights[index].indices {
-                let setLog = SetLog(
-                    setNumber: setIndex + 1,
-                    weight: setWeights[index][setIndex],
-                    reps: setReps[index][setIndex]
-                )
-                log.sets.append(setLog)
+                let weight = setWeights[index][setIndex]
+                let reps = setReps[index][setIndex]
+                let done = setDone[index][setIndex]
+                // Checked sets always count; unchecked ones only when asked to, and never empty placeholders.
+                let keep = done || (!checkedOnly && weight > 0)
+                guard keep, reps > 0 else { continue }
+                log.sets.append(SetLog(setNumber: log.sets.count + 1, weight: weight, reps: reps))
             }
 
-            session.exercises.append(log)
+            if !log.sets.isEmpty {
+                session.exercises.append(log)
+            }
+        }
+
+        guard !session.exercises.isEmpty else {
+            isSaving = false
+            showNothingToSave = true
+            return
         }
 
         modelContext.insert(session)
@@ -217,6 +326,7 @@ struct ActiveWorkoutView: View {
         withAnimation { showSuccess = true }
 
         restEndDate = nil
+        draftData = nil
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             onDismiss()

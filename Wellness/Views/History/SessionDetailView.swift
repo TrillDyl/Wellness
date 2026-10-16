@@ -5,6 +5,11 @@ struct SessionDetailView: View {
     let session: WorkoutSession
 
     @Query(sort: \WorkoutSession.date) private var history: [WorkoutSession]
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var isEditing = false
+    @State private var showDeleteConfirm = false
 
     private var dayType: DayType {
         DayType(rawValue: session.dayType) ?? .push
@@ -21,9 +26,43 @@ struct SessionDetailView: View {
                 ForEach(session.exercises.sorted { $0.order < $1.order }) { log in
                     exerciseCard(log, isPR: records.contains(log.exerciseId))
                 }
+
+                if isEditing {
+                    Button(role: .destructive) {
+                        showDeleteConfirm = true
+                    } label: {
+                        Label("Delete Workout", systemImage: "trash")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+                    }
+                    .buttonStyle(.glass)
+                    .tint(AppTheme.accent)
+                    .padding(.top, AppTheme.Spacing.md)
+                }
             }
             .padding()
+            .animation(AppTheme.Motion.standard, value: isEditing)
         }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(isEditing ? "Done" : "Edit") {
+                    if isEditing { HapticManager.impact(.light) }
+                    isEditing.toggle()
+                }
+                .bold(isEditing)
+            }
+        }
+        .confirmationDialog("Delete this workout?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
+            Button("Delete Workout", role: .destructive) {
+                modelContext.delete(session)
+                HapticManager.notification(.warning)
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes it from History and from future progression targets. It can't be undone.")
+        }
+        .tint(AppTheme.textPrimary)
         .background(AppTheme.background)
         .navigationTitle(session.date.formatted(.dateTime.month(.abbreviated).day()))
         .navigationBarTitleDisplayMode(.inline)
@@ -89,6 +128,14 @@ struct SessionDetailView: View {
             }
 
             ForEach(log.sortedSets) { set in
+                if isEditing {
+                    EditableSetRow(
+                        set: set,
+                        weightStep: ExerciseCatalog.exercise(byId: log.exerciseId)?.weightIncrement ?? 5
+                    ) {
+                        deleteSet(set, from: log)
+                    }
+                } else {
                 HStack {
                     Text("\(set.setNumber)")
                         .font(AppTheme.Typography.number)
@@ -98,9 +145,21 @@ struct SessionDetailView: View {
                         .font(AppTheme.Typography.number)
                     Spacer()
                 }
+                }
             }
 
-            if bestMax > 0 {
+            if isEditing {
+                Button("Add Set", systemImage: "plus") {
+                    let last = log.sortedSets.last
+                    log.sets.append(SetLog(setNumber: log.sets.count + 1, weight: last?.weight ?? 0, reps: last?.reps ?? 5))
+                    HapticManager.impact(.light)
+                }
+                .font(.system(.footnote, weight: .semibold))
+                .buttonStyle(.bordered)
+                .tint(AppTheme.accent)
+            }
+
+            if bestMax > 0 && !isEditing {
                 Text("Best est. 1RM \(WorkoutStats.formatWeight(bestMax)) lb")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
@@ -113,5 +172,24 @@ struct SessionDetailView: View {
                     .strokeBorder(AppTheme.warning.opacity(0.4), lineWidth: 1)
             }
         }
+    }
+
+    private func deleteSet(_ set: SetLog, from log: ExerciseLog) {
+        // Removing the workout's only remaining set would delete the whole session, so ask first.
+        if WorkoutStats.setCount(of: session) == 1 {
+            showDeleteConfirm = true
+            return
+        }
+        log.sets.removeAll { $0.id == set.id }
+        modelContext.delete(set)
+        // Keep set numbers contiguous so the overload engine lines sets up correctly.
+        for (index, remaining) in log.sortedSets.enumerated() {
+            remaining.setNumber = index + 1
+        }
+        if log.sets.isEmpty {
+            session.exercises.removeAll { $0.id == log.id }
+            modelContext.delete(log)
+        }
+        HapticManager.impact(.light)
     }
 }

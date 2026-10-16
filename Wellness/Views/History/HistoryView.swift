@@ -6,6 +6,8 @@ struct HistoryView: View {
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
     @Query(sort: \WellnessEntry.date) private var wellnessEntries: [WellnessEntry]
 
+    @Environment(\.modelContext) private var modelContext
+    @State private var sessionToDelete: WorkoutSession?
     @State private var selectedExerciseId: String = ExerciseCatalog.allExercises.first?.id ?? ""
 
     var body: some View {
@@ -21,6 +23,21 @@ struct HistoryView: View {
             .scrollDismissesKeyboard(.interactively)
             .background(AppTheme.background)
             .navigationTitle("History")
+            .confirmationDialog(
+                "Delete this workout?",
+                isPresented: Binding(get: { sessionToDelete != nil }, set: { if !$0 { sessionToDelete = nil } }),
+                titleVisibility: .visible,
+                presenting: sessionToDelete
+            ) { session in
+                Button("Delete \(DayType(rawValue: session.dayType)?.displayName ?? "") · \(session.date.formatted(.dateTime.month(.abbreviated).day()))", role: .destructive) {
+                    modelContext.delete(session)
+                    HapticManager.notification(.warning)
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { _ in
+                Text("This removes it from History and from future progression targets. It can't be undone.")
+            }
+            .tint(AppTheme.textPrimary)
             .navigationDestination(for: UUID.self) { id in
                 if let session = sessions.first(where: { $0.id == id }) {
                     SessionDetailView(session: session)
@@ -261,6 +278,11 @@ struct HistoryView: View {
                                 )
                             }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                Button("Delete Workout", systemImage: "trash", role: .destructive) {
+                                    sessionToDelete = session
+                                }
+                            }
 
                             if session.id != group.sessions.last?.id {
                                 Divider().overlay(AppTheme.separator)

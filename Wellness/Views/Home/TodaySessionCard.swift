@@ -6,6 +6,14 @@ struct TodaySessionCard: View {
     let onStart: () -> Void
 
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
+    @AppStorage(WorkoutDraft.storageKey) private var draftData: Data?
+
+    /// An unfinished workout for today's day type, if there is one to pick back up.
+    private var resumableDraft: WorkoutDraft? {
+        guard let draft = WorkoutDraft.decode(draftData),
+              draft.dayType == dayType, !draft.isStale, draft.hasProgress else { return nil }
+        return draft
+    }
 
     private var exercises: [ExerciseDefinition] {
         ExerciseCatalog.exercises(for: dayType)
@@ -99,13 +107,21 @@ struct TodaySessionCard: View {
 
     private var startButton: some View {
         Button(action: onStart) {
-            Label(completedToday ? "Completed — view" : "Start \(dayType.displayName)",
-                  systemImage: completedToday ? "checkmark" : "play.fill")
+            Label(startTitle, systemImage: resumableDraft != nil ? "arrow.uturn.forward" : (completedToday ? "checkmark" : "play.fill"))
                 .font(.headline)
                 .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
         }
         .buttonStyle(.glassProminent)
         .tint(.white.opacity(0.25))
+    }
+
+    private var startTitle: String {
+        if let draft = resumableDraft {
+            let done = draft.exercises.reduce(0) { $0 + $1.done.filter(\.self).count }
+            let total = draft.exercises.reduce(0) { $0 + $1.done.count }
+            return "Resume \(dayType.displayName) · \(done)/\(total) sets"
+        }
+        return completedToday ? "Completed — start another" : "Start \(dayType.displayName)"
     }
 
     private var background: some ShapeStyle {

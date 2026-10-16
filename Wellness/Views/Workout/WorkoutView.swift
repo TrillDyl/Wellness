@@ -6,6 +6,13 @@ struct WorkoutView: View {
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
     @State private var activeWorkoutType: DayType?
     @State private var showRecovery = false
+    @State private var pendingType: DayType?
+    @AppStorage(WorkoutDraft.storageKey) private var draftData: Data?
+
+    private var resumableDraft: WorkoutDraft? {
+        guard let draft = WorkoutDraft.decode(draftData), !draft.isStale, draft.hasProgress else { return nil }
+        return draft
+    }
 
     private var todayType: DayType {
         DayType.scheduledToday()
@@ -25,6 +32,11 @@ struct WorkoutView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal)
 
+                    if let draft = resumableDraft {
+                        resumeBanner(draft)
+                            .padding(.horizontal)
+                    }
+
                     ForEach([DayType.push, .pull, .legs, .recovery], id: \.self) { type in
                         dayTypeButton(type)
                             .padding(.horizontal)
@@ -40,30 +52,80 @@ struct WorkoutView: View {
                     activeWorkoutType = nil
                 }
             }
+            .confirmationDialog(
+                "Discard your unfinished \(resumableDraft?.dayType.displayName ?? "") workout?",
+                isPresented: Binding(get: { pendingType != nil }, set: { if !$0 { pendingType = nil } }),
+                titleVisibility: .visible,
+                presenting: pendingType
+            ) { type in
+                Button("Discard and Start \(type.displayName)", role: .destructive) {
+                    draftData = nil
+                    activeWorkoutType = type
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+            .tint(AppTheme.textPrimary)
             .fullScreenCover(isPresented: $showRecovery) {
                 RecoveryView { showRecovery = false }
             }
             .onAppear {
                 if let selected = selectedDayType {
                     selectedDayType = nil
-                    if selected == .recovery {
-                        showRecovery = true
-                    } else if selected != .rest {
-                        activeWorkoutType = selected
-                    }
+                    start(selected)
                 }
             }
             .onChange(of: selectedDayType) { _, newValue in
                 if let selected = newValue {
                     selectedDayType = nil
-                    if selected == .recovery {
-                        showRecovery = true
-                    } else if selected != .rest {
-                        activeWorkoutType = selected
-                    }
+                    start(selected)
                 }
             }
         }
+    }
+
+    private func start(_ type: DayType) {
+        switch type {
+        case .rest:
+            return
+        case .recovery:
+            showRecovery = true
+        default:
+            if let draft = resumableDraft, draft.dayType != type {
+                pendingType = type
+            } else {
+                activeWorkoutType = type
+            }
+        }
+    }
+
+    private func resumeBanner(_ draft: WorkoutDraft) -> some View {
+        let done = draft.exercises.reduce(0) { $0 + $1.done.filter(\.self).count }
+        let total = draft.exercises.reduce(0) { $0 + $1.done.count }
+        return Button {
+            activeWorkoutType = draft.dayType
+        } label: {
+            HStack(spacing: AppTheme.Spacing.md) {
+                DayBadge(dayType: draft.dayType, size: 44)
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                    Text("Unfinished \(draft.dayType.displayName)")
+                        .font(.headline)
+                    Text("\(done)/\(total) sets · started \(draft.startedAt, format: .relative(presentation: .named))")
+                        .font(.footnote)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+                Spacer()
+                Text("Resume")
+                    .font(.headline)
+                    .foregroundStyle(draft.dayType.tint)
+            }
+            .padding(AppTheme.Spacing.lg)
+            .background(draft.dayType.tint.opacity(0.15), in: .rect(cornerRadius: AppTheme.cornerRadius))
+            .overlay {
+                RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
+                    .strokeBorder(draft.dayType.tint.opacity(0.5), lineWidth: 1.5)
+            }
+        }
+        .buttonStyle(.plain)
     }
 
     private func dayTypeButton(_ type: DayType) -> some View {
@@ -72,11 +134,7 @@ struct WorkoutView: View {
 
         return Button {
             HapticManager.impact(.medium)
-            if type == .recovery {
-                showRecovery = true
-            } else {
-                activeWorkoutType = type
-            }
+            start(type)
         } label: {
             HStack(spacing: 16) {
                 DayBadge(dayType: type, size: 48)
@@ -124,4 +182,3 @@ struct WorkoutView: View {
     }
 }
 
-extension DayType: Hashable {}
