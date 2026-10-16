@@ -16,13 +16,13 @@ struct QuickStatsRow: View {
     private func statCard(title: String, value: String, icon: String) -> some View {
         VStack(spacing: 6) {
             Image(systemName: icon)
-                .font(.system(size: 16))
+                .font(.callout)
                 .foregroundStyle(AppTheme.accent)
             Text(value)
-                .font(.system(size: 20, weight: .bold, design: .monospaced))
+                .font(.system(.title3, design: .rounded, weight: .bold).monospacedDigit())
                 .foregroundStyle(.white)
             Text(title)
-                .font(.system(size: 11))
+                .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
                 .lineLimit(1)
         }

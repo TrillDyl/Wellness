@@ -11,8 +11,7 @@ struct SessionDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
-                    Text(dayType.icon)
-                        .font(.largeTitle)
+                    DayBadge(dayType: dayType, size: 52)
                     VStack(alignment: .leading) {
                         Text(dayType.displayName)
                             .font(.title2.bold())
@@ -43,7 +42,7 @@ struct SessionDetailView: View {
             ForEach(log.sortedSets) { set in
                 HStack {
                     Text("Set \(set.setNumber)")
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
                         .frame(width: 50, alignment: .leading)
 
@@ -51,7 +50,7 @@ struct SessionDetailView: View {
                         ? "\(Int(set.weight))"
                         : String(format: "%.1f", set.weight)
                     Text("\(weightStr) lb × \(set.reps) reps")
-                        .font(.system(size: 14, weight: .medium, design: .monospaced))
+                        .font(.system(.subheadline, design: .rounded, weight: .medium).monospacedDigit())
                 }
             }
         }

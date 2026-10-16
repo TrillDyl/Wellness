@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ChecklistItemRow: View {
     let label: String
+    /// SF Symbol name
     let icon: String
     let isChecked: Bool
     let onToggle: () -> Void
@@ -21,7 +22,7 @@ struct ChecklistItemRow: View {
                             .fill(AppTheme.success)
                             .frame(width: 24, height: 24)
                         Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.system(.caption, weight: .bold))
                             .foregroundStyle(.white)
                     }
                 }
@@ -33,8 +34,11 @@ struct ChecklistItemRow: View {
 
                 Spacer()
 
-                Text(icon)
-                    .font(.title3)
+                Image(systemName: icon)
+                    .font(.body)
+                    .foregroundStyle(isChecked ? AppTheme.textTertiary : AppTheme.textSecondary)
+                    .frame(width: 28)
+                    .accessibilityHidden(true)
             }
             .padding(.vertical, 8)
             .contentShape(Rectangle())

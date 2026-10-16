@@ -42,30 +42,30 @@ struct ExerciseCardView: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(exercise.name)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(.callout, weight: .semibold))
                     .foregroundStyle(.white)
 
                 HStack(spacing: 12) {
                     Text(exercise.repRangeText)
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
 
                     if let lastSets = recommendation.lastSets, !lastSets.isEmpty {
                         Text(lastSetsText(lastSets))
-                            .font(.system(size: 13))
+                            .font(.footnote)
                             .foregroundStyle(AppTheme.textTertiary)
                     }
                 }
 
                 Text(recommendation.note)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(.caption, weight: .medium))
                     .foregroundStyle(statusColor)
             }
 
             Spacer()
 
             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.system(.footnote, weight: .semibold))
                 .foregroundStyle(AppTheme.textTertiary)
         }
     }
@@ -95,7 +95,7 @@ struct ExerciseCardView: View {
                 .background(AppTheme.textTertiary)
 
             Text(exercise.notes)
-                .font(.system(size: 13, weight: .regular))
+                .font(.footnote)
                 .italic()
                 .foregroundStyle(AppTheme.textSecondary)
 
@@ -106,10 +106,10 @@ struct ExerciseCardView: View {
                         if target.status == .up {
                             HStack(spacing: 4) {
                                 Image(systemName: "arrow.up.circle.fill")
-                                    .font(.system(size: 10))
+                                    .font(.caption2)
                                     .foregroundStyle(AppTheme.success)
                                 Text("Weight up!")
-                                    .font(.system(size: 11, weight: .medium))
+                                    .font(.system(.caption, weight: .medium))
                                     .foregroundStyle(AppTheme.success)
                                 Spacer()
                             }
@@ -133,7 +133,7 @@ struct ExerciseCardView: View {
                     HapticManager.impact(.light)
                 } label: {
                     Label("Add Set", systemImage: "plus")
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(.footnote, weight: .medium))
                         .foregroundStyle(AppTheme.accent)
                 }
 
@@ -144,7 +144,7 @@ struct ExerciseCardView: View {
                         HapticManager.impact(.light)
                     } label: {
                         Label("Remove Set", systemImage: "minus")
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(.footnote, weight: .medium))
                             .foregroundStyle(AppTheme.textSecondary)
                     }
                 }

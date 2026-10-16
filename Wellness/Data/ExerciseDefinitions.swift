@@ -9,16 +9,6 @@ enum DayType: String, CaseIterable, Identifiable, Codable {
         rawValue.capitalized
     }
 
-    var icon: String {
-        switch self {
-        case .push: "💪"
-        case .pull: "🔗"
-        case .legs: "🦵"
-        case .recovery: "🧘"
-        case .rest: "😴"
-        }
-    }
-
     var description: String {
         switch self {
         case .push: "Chest, Shoulders, Triceps"

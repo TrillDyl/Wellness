@@ -114,7 +114,7 @@ struct StatsView: View {
                     HapticManager.selection()
                 } label: {
                     Text("\(level)")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(.callout, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 42)
                         .background(value.wrappedValue == level ? AppTheme.accent : AppTheme.cardBackgroundLighter)

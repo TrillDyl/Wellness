@@ -30,7 +30,7 @@ struct DailyChecklistView: View {
                     .font(.headline)
                 Spacer()
                 Text("\(completedCount)/\(tasks.count)")
-                    .font(.system(size: 14, weight: .semibold, design: .monospaced))
+                    .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
                     .foregroundStyle(completedCount == tasks.count ? AppTheme.success : AppTheme.textSecondary)
             }
             .padding(.bottom, 4)

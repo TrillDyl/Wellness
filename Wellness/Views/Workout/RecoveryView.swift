@@ -26,7 +26,7 @@ struct RecoveryView: View {
                     ForEach(RecoveryItem.items) { item in
                         ChecklistItemRow(
                             label: "\(item.name) — \(item.detail)",
-                            icon: "🧘",
+                            icon: "figure.flexibility",
                             isChecked: todayCompletions.contains(item.id)
                         ) {
                             toggleItem(item.id)
@@ -37,7 +37,7 @@ struct RecoveryView: View {
                     HStack {
                         Spacer()
                         Text("\(completedCount)/\(RecoveryItem.items.count) complete")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.system(.subheadline, weight: .semibold))
                             .foregroundStyle(completedCount == RecoveryItem.items.count ? AppTheme.success : AppTheme.textSecondary)
                         Spacer()
                     }
@@ -47,7 +47,7 @@ struct RecoveryView: View {
                 .padding(.vertical)
             }
             .background(Color.black)
-            .navigationTitle("🧘 Recovery")
+            .navigationTitle("Recovery")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

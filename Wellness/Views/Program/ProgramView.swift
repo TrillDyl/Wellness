@@ -6,9 +6,9 @@ struct ProgramView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     scheduleCard
-                    programCard(title: "💪 Push", exercises: ExerciseCatalog.push)
-                    programCard(title: "🔗 Pull", exercises: ExerciseCatalog.pull)
-                    programCard(title: "🦵 Legs", exercises: ExerciseCatalog.legs)
+                    programCard(dayType: .push)
+                    programCard(dayType: .pull)
+                    programCard(dayType: .legs)
                     recoveryCard
                     wellnessReferenceCard
                     DataManagementView()
@@ -27,59 +27,55 @@ struct ProgramView: View {
             Text("Weekly Schedule")
                 .font(.headline)
 
-            let schedule: [(String, String)] = [
-                ("Monday", "Push 💪"),
-                ("Tuesday", "Pull 🔗"),
-                ("Wednesday", "Legs 🦵"),
-                ("Thursday", "Push 💪"),
-                ("Friday", "Pull 🔗"),
-                ("Saturday", "Recovery 🧘"),
-                ("Sunday", "Rest 😴"),
-            ]
-
-            ForEach(schedule, id: \.0) { day, workout in
+            // Monday-first, driven by the same schedule the app uses.
+            ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { weekday in
+                let dayType = DayType.scheduled(for: weekday)
                 HStack {
-                    Text(day)
-                        .font(.system(size: 14))
+                    Text(Calendar.current.weekdaySymbols[weekday - 1])
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 90, alignment: .leading)
-                    Text(workout)
-                        .font(.system(size: 14, weight: .medium))
+                        .frame(maxWidth: 110, alignment: .leading)
+                    Label(dayType.displayName, systemImage: dayType.symbol)
+                        .font(.system(.subheadline, weight: .medium))
+                        .foregroundStyle(dayType.tint)
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
         .padding(.horizontal)
     }
 
-    private func programCard(title: String, exercises: [ExerciseDefinition]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(title)
+    private func programCard(dayType: DayType) -> some View {
+        let exercises = ExerciseCatalog.exercises(for: dayType)
+        return VStack(alignment: .leading, spacing: 12) {
+            Label(dayType.displayName, systemImage: dayType.symbol)
                 .font(.headline)
+                .foregroundStyle(dayType.tint)
 
             ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
                 HStack(alignment: .top, spacing: 10) {
                     Text("\(index + 1).")
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .font(.system(.footnote, design: .rounded, weight: .semibold).monospacedDigit())
                         .foregroundStyle(AppTheme.textSecondary)
                         .frame(width: 24, alignment: .trailing)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(exercise.name)
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.system(.subheadline, weight: .medium))
                         HStack(spacing: 8) {
                             Text(exercise.notes)
-                                .font(.system(size: 12))
+                                .font(.caption)
                                 .foregroundStyle(AppTheme.textTertiary)
                             Spacer()
                             let incStr = exercise.weightIncrement.truncatingRemainder(dividingBy: 1) == 0
                                 ? "\(Int(exercise.weightIncrement))"
                                 : String(format: "%.1f", exercise.weightIncrement)
                             Text("+\(incStr)lb")
-                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .font(.system(.caption, design: .rounded, weight: .medium).monospacedDigit())
                                 .foregroundStyle(AppTheme.success)
                             Text(exercise.repRangeText)
-                                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                .font(.system(.caption, design: .rounded, weight: .medium).monospacedDigit())
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
                     }
@@ -95,20 +91,20 @@ struct ProgramView: View {
 
     private var recoveryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("🧘 Recovery")
+            Label("Recovery", systemImage: DayType.recovery.symbol)
                 .font(.headline)
 
             ForEach(Array(RecoveryItem.items.enumerated()), id: \.element.id) { index, item in
                 HStack(alignment: .top, spacing: 10) {
                     Text("\(index + 1).")
-                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .font(.system(.footnote, design: .rounded, weight: .semibold).monospacedDigit())
                         .foregroundStyle(AppTheme.textSecondary)
                         .frame(width: 24, alignment: .trailing)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.name)
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.system(.subheadline, weight: .medium))
                         Text(item.detail)
-                            .font(.system(size: 12))
+                            .font(.caption)
                             .foregroundStyle(AppTheme.textTertiary)
                     }
                 }
@@ -120,7 +116,7 @@ struct ProgramView: View {
 
     private var wellnessReferenceCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("📋 Daily Wellness")
+            Label("Daily Wellness", systemImage: "checklist")
                 .font(.headline)
 
             let items = [
@@ -139,7 +135,7 @@ struct ProgramView: View {
                         .frame(width: 6, height: 6)
                         .padding(.top, 6)
                     Text(item)
-                        .font(.system(size: 13))
+                        .font(.footnote)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
             }

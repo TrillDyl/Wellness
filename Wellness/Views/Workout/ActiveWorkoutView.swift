@@ -72,7 +72,7 @@ struct ActiveWorkoutView: View {
                     successOverlay
                 }
             }
-            .navigationTitle("\(dayType.icon) \(dayType.displayName)")
+            .navigationTitle(dayType.displayName)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -82,10 +82,9 @@ struct ActiveWorkoutView: View {
                     .foregroundStyle(AppTheme.textSecondary)
                 }
                 ToolbarItem(placement: .principal) {
-                    VStack {
-                        Text("\(dayType.icon) \(dayType.displayName)")
-                            .font(.headline)
-                    }
+                    Label(dayType.displayName, systemImage: dayType.symbol)
+                        .labelStyle(.titleAndIcon)
+                        .font(.headline)
                 }
             }
         }
@@ -145,6 +144,7 @@ struct ActiveWorkoutView: View {
             VStack(spacing: 20) {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 80))
+                    .accessibilityHidden(true)
                     .foregroundStyle(AppTheme.success)
                     .symbolEffect(.bounce, value: showSuccess)
 
@@ -152,7 +152,7 @@ struct ActiveWorkoutView: View {
                     .font(.title.bold())
                     .foregroundStyle(.white)
 
-                Text("\(dayType.icon) \(dayType.displayName)")
+                Label(dayType.displayName, systemImage: dayType.symbol)
                     .font(.title3)
                     .foregroundStyle(AppTheme.textSecondary)
             }

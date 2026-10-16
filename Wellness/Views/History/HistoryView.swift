@@ -42,7 +42,7 @@ struct HistoryView: View {
                                 ? "\(Int(latest.value))"
                                 : String(format: "%.1f", latest.value)
                             Text("\(weightStr) lbs")
-                                .font(.system(size: 28, weight: .bold, design: .monospaced))
+                                .font(.system(.title, design: .rounded, weight: .bold).monospacedDigit())
                                 .foregroundStyle(AppTheme.accent)
                         }
                     }
@@ -59,7 +59,7 @@ struct HistoryView: View {
                                 .font(.caption)
                                 .foregroundStyle(AppTheme.textSecondary)
                             Text("\(diffStr) lbs")
-                                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                                .font(.system(.subheadline, design: .rounded, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(diff <= 0 ? AppTheme.success : AppTheme.warning)
                         }
                     }
@@ -269,15 +269,14 @@ struct SessionRowView: View {
                 }
             } label: {
                 HStack(spacing: 12) {
-                    Text(dayType.icon)
-                        .font(.title3)
+                    DayBadge(dayType: dayType, size: 36)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(dayType.displayName.uppercased())
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.system(.subheadline, weight: .bold))
                             .foregroundStyle(.white)
                         Text(session.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                            .font(.system(size: 12))
+                            .font(.caption)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
 
@@ -285,11 +284,11 @@ struct SessionRowView: View {
 
                     let totalSets = session.exercises.reduce(0) { $0 + $1.sets.count }
                     Text("\(session.exercises.count) exercises · \(totalSets) sets")
-                        .font(.system(size: 12))
+                        .font(.caption)
                         .foregroundStyle(AppTheme.textTertiary)
 
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11))
+                        .font(.caption)
                         .foregroundStyle(AppTheme.textTertiary)
                 }
                 .padding(.vertical, 8)
@@ -310,10 +309,10 @@ struct SessionRowView: View {
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(name)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.system(.footnote, weight: .medium))
                                 .foregroundStyle(.white)
                             Text(setsStr)
-                                .font(.system(size: 12, design: .monospaced))
+                                .font(.system(.caption, design: .rounded).monospacedDigit())
                                 .foregroundStyle(AppTheme.textSecondary)
                         }
                         .padding(.vertical, 2)

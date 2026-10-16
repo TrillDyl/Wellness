@@ -9,14 +9,14 @@ struct SetInputRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Text("S\(setNumber)")
-                .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                .font(.system(.footnote, design: .rounded, weight: .semibold).monospacedDigit())
                 .foregroundStyle(AppTheme.textSecondary)
                 .frame(width: 28)
 
             StepperDoubleInput(label: "lb", value: $weight, step: weightStep, decimals: 1)
 
             Text("×")
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(.callout, weight: .bold))
                 .foregroundStyle(AppTheme.textSecondary)
 
             StepperIntInput(label: "", value: $reps, minimum: 1)

@@ -21,7 +21,7 @@ struct DataManagementView: View {
                 exportData()
             } label: {
                 Label("Export Data", systemImage: "square.and.arrow.up")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(.subheadline, weight: .medium))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -33,7 +33,7 @@ struct DataManagementView: View {
                 showImportPicker = true
             } label: {
                 Label("Import Data", systemImage: "square.and.arrow.down")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(.subheadline, weight: .medium))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -45,7 +45,7 @@ struct DataManagementView: View {
                 showResetAlert = true
             } label: {
                 Label("Reset All Data", systemImage: "trash")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(.subheadline, weight: .medium))
                     .foregroundStyle(AppTheme.accent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)

@@ -21,7 +21,7 @@ struct StepperDoubleInput: View {
                 isFocused = false
             } label: {
                 Image(systemName: "minus")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(.subheadline, weight: .bold))
                     .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -31,7 +31,7 @@ struct StepperDoubleInput: View {
             TextField("0", text: $textValue)
                 .keyboardType(.decimalPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                .font(.system(.title3, design: .rounded, weight: .semibold).monospacedDigit())
                 .frame(width: 70, height: 40)
                 .background(Color.black.opacity(0.3))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -56,7 +56,7 @@ struct StepperDoubleInput: View {
                 }
 
             Text(label)
-                .font(.system(size: 13))
+                .font(.footnote)
                 .foregroundStyle(AppTheme.textSecondary)
                 .frame(width: 20, alignment: .leading)
 
@@ -68,7 +68,7 @@ struct StepperDoubleInput: View {
                 isFocused = false
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(.subheadline, weight: .bold))
                     .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -109,7 +109,7 @@ struct StepperIntInput: View {
                 isFocused = false
             } label: {
                 Image(systemName: "minus")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(.subheadline, weight: .bold))
                     .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -119,7 +119,7 @@ struct StepperIntInput: View {
             TextField("0", text: $textValue)
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.center)
-                .font(.system(size: 18, weight: .semibold, design: .monospaced))
+                .font(.system(.title3, design: .rounded, weight: .semibold).monospacedDigit())
                 .frame(width: 50, height: 40)
                 .background(Color.black.opacity(0.3))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -145,7 +145,7 @@ struct StepperIntInput: View {
 
             if !label.isEmpty {
                 Text(label)
-                    .font(.system(size: 13))
+                    .font(.footnote)
                     .foregroundStyle(AppTheme.textSecondary)
                     .frame(width: 20, alignment: .leading)
             }
@@ -157,7 +157,7 @@ struct StepperIntInput: View {
                 isFocused = false
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(.subheadline, weight: .bold))
                     .frame(width: 40, height: 40)
                     .background(AppTheme.cardBackgroundLighter)
                     .clipShape(RoundedRectangle(cornerRadius: 8))

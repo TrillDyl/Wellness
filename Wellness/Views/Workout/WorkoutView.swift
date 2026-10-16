@@ -18,7 +18,7 @@ struct WorkoutView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Start Workout")
                             .font(.title2.bold())
-                        Text("Today's schedule: \(todayType.icon) \(todayType.displayName)")
+                        Text("Today's schedule: \(todayType.displayName)")
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
@@ -79,8 +79,7 @@ struct WorkoutView: View {
             }
         } label: {
             HStack(spacing: 16) {
-                Text(type.icon)
-                    .font(.system(size: 32))
+                DayBadge(dayType: type, size: 48)
 
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -89,7 +88,7 @@ struct WorkoutView: View {
                             .foregroundStyle(.white)
                         if isToday {
                             Text("Today")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(.caption, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 2)

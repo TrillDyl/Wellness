@@ -19,7 +19,7 @@ struct WeekAtAGlanceView: View {
 
                 VStack(spacing: 6) {
                     Text(dayLabels[index])
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(.caption, weight: .semibold))
                         .foregroundStyle(isToday ? .white : AppTheme.textSecondary)
 
                     ZStack {
@@ -28,7 +28,7 @@ struct WeekAtAGlanceView: View {
                                 .fill(AppTheme.success)
                                 .frame(width: 28, height: 28)
                             Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.system(.caption, weight: .bold))
                                 .foregroundStyle(.white)
                         } else if isToday {
                             Circle()
@@ -49,7 +49,7 @@ struct WeekAtAGlanceView: View {
                     }
 
                     Text(dayType.scheduleLabel)
-                        .font(.system(size: 10, weight: .medium))
+                        .font(.system(.caption2, weight: .medium))
                         .foregroundStyle(AppTheme.textTertiary)
                 }
                 .frame(maxWidth: .infinity)

@@ -7,8 +7,11 @@ struct TodaySessionCard: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 16) {
-                Text(dayType.icon)
-                    .font(.system(size: 40))
+                Image(systemName: dayType.symbol)
+                    .font(.system(size: 40, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 56)
+                    .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Today's Session")
@@ -31,7 +34,7 @@ struct TodaySessionCard: View {
             .padding(20)
             .background(
                 LinearGradient(
-                    colors: [AppTheme.accent, AppTheme.accent.opacity(0.7)],
+                    colors: [dayType.tint, dayType.tint.opacity(0.7)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
