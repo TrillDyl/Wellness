@@ -7,6 +7,7 @@ struct RestTimerBar: View {
     let tint: Color
 
     @State private var isFinished = false
+    @State private var adjustments = 0
 
     var body: some View {
         if let endDate {
@@ -55,6 +56,8 @@ struct RestTimerBar: View {
             .padding(.vertical, AppTheme.Spacing.sm)
             .glassEffect(.regular, in: .capsule)
             .task(id: endDate) { await waitForEnd(endDate) }
+            .sensoryFeedback(.selection, trigger: adjustments)
+            .sensoryFeedback(trigger: isFinished) { _, done in done ? .success : nil }
         }
     }
 
@@ -63,7 +66,7 @@ struct RestTimerBar: View {
         let newEnd = max(Date.now, endDate.addingTimeInterval(seconds))
         isFinished = false
         self.endDate = newEnd
-        HapticManager.selection()
+        adjustments += 1
     }
 
     private func waitForEnd(_ end: Date) async {
@@ -74,7 +77,6 @@ struct RestTimerBar: View {
         }
         guard !Task.isCancelled else { return }
         isFinished = true
-        HapticManager.notification(.success)
         // Leave the "go" state up briefly, then clear.
         try? await Task.sleep(for: .seconds(8))
         guard !Task.isCancelled else { return }

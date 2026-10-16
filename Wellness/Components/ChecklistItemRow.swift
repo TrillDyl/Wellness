@@ -10,7 +10,6 @@ struct ChecklistItemRow: View {
     var body: some View {
         Button(action: {
             onToggle()
-            HapticManager.impact(.light)
         }) {
             HStack(spacing: 12) {
                 ZStack {
@@ -44,5 +43,6 @@ struct ChecklistItemRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(.impact(weight: .light), trigger: isChecked)
     }
 }

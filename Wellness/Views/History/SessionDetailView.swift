@@ -46,7 +46,6 @@ struct SessionDetailView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button(isEditing ? "Done" : "Edit") {
-                    if isEditing { HapticManager.impact(.light) }
                     isEditing.toggle()
                 }
                 .bold(isEditing)
@@ -55,7 +54,6 @@ struct SessionDetailView: View {
         .confirmationDialog("Delete this workout?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
             Button("Delete Workout", role: .destructive) {
                 modelContext.delete(session)
-                HapticManager.notification(.warning)
                 dismiss()
             }
             Button("Cancel", role: .cancel) {}
@@ -66,6 +64,9 @@ struct SessionDetailView: View {
         .background(AppTheme.background)
         .navigationTitle(session.date.formatted(.dateTime.month(.abbreviated).day()))
         .navigationBarTitleDisplayMode(.inline)
+        .keyboardDoneToolbar()
+        .sensoryFeedback(.impact(weight: .light), trigger: isEditing)
+        .sensoryFeedback(.impact(weight: .light), trigger: WorkoutStats.setCount(of: session))
     }
 
     private var header: some View {
@@ -152,7 +153,6 @@ struct SessionDetailView: View {
                 Button("Add Set", systemImage: "plus") {
                     let last = log.sortedSets.last
                     log.sets.append(SetLog(setNumber: log.sets.count + 1, weight: last?.weight ?? 0, reps: last?.reps ?? 5))
-                    HapticManager.impact(.light)
                 }
                 .font(.system(.footnote, weight: .semibold))
                 .buttonStyle(.bordered)
@@ -190,6 +190,13 @@ struct SessionDetailView: View {
             session.exercises.removeAll { $0.id == log.id }
             modelContext.delete(log)
         }
-        HapticManager.impact(.light)
     }
+}
+
+#Preview {
+    NavigationStack {
+        SessionDetailView(session: PreviewData.latestSession)
+    }
+    .modelContainer(PreviewData.container)
+    .preferredColorScheme(.dark)
 }

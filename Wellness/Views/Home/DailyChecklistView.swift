@@ -7,8 +7,13 @@ struct DailyChecklistView: View {
     @Query private var completions: [DailyTaskCompletion]
     @Environment(\.modelContext) private var modelContext
 
-    private var today: Date {
-        Calendar.current.startOfDay(for: Date())
+    private let today: Date
+
+    init(dayType: DayType, today: Date = Calendar.current.startOfDay(for: .now)) {
+        self.dayType = dayType
+        self.today = today
+        // Completions are stored at start-of-day, so an exact match finds today's.
+        _completions = Query(filter: #Predicate<DailyTaskCompletion> { $0.date == today })
     }
 
     private var tasks: [DailyTask] {
@@ -16,7 +21,7 @@ struct DailyChecklistView: View {
     }
 
     private var todayCompletions: Set<String> {
-        Set(completions.filter { Calendar.current.isDate($0.date, inSameDayAs: today) }.map(\.taskId))
+        Set(completions.map(\.taskId))
     }
 
     private var completedCount: Int {
@@ -60,9 +65,7 @@ struct DailyChecklistView: View {
     }
 
     private func toggleTask(_ taskId: String) {
-        if let existing = completions.first(where: {
-            $0.taskId == taskId && Calendar.current.isDate($0.date, inSameDayAs: today)
-        }) {
+        if let existing = completions.first(where: { $0.taskId == taskId }) {
             modelContext.delete(existing)
         } else {
             modelContext.insert(DailyTaskCompletion(date: today, taskId: taskId))

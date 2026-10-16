@@ -22,7 +22,7 @@ enum WorkoutStats {
     /// Exercise IDs whose best estimated 1RM in `session` beat every earlier session.
     /// A lift's first-ever session doesn't count as a PR.
     static func personalRecords(in session: WorkoutSession, history: [WorkoutSession]) -> Set<String> {
-        let earlier = history.filter { $0.date < session.date }
+        let earlier = history.filter { $0.sortDate < session.sortDate }
         var records = Set<String>()
         for log in session.exercises {
             let current = bestEstimatedMax(in: log)
@@ -36,6 +36,26 @@ enum WorkoutStats {
             }
         }
         return records
+    }
+
+    /// PR count for every session in one oldest-to-newest pass (same rules as `personalRecords`).
+    static func prCounts(_ sessions: [WorkoutSession]) -> [UUID: Int] {
+        var best: [String: Double] = [:]
+        var counts: [UUID: Int] = [:]
+        // Same-day sessions share a start-of-day `date`; finish time keeps them in order.
+        for session in sessions.sorted(by: { $0.sortDate < $1.sortDate }) {
+            var sessionBest: [String: Double] = [:]
+            for log in session.exercises {
+                sessionBest[log.exerciseId] = max(sessionBest[log.exerciseId] ?? 0, bestEstimatedMax(in: log))
+            }
+            var count = 0
+            for (id, value) in sessionBest where value > 0 {
+                if let previous = best[id], previous > 0, value > previous { count += 1 }
+                best[id] = max(best[id] ?? 0, value)
+            }
+            counts[session.id] = count
+        }
+        return counts
     }
 
     static func formatWeight(_ value: Double) -> String {

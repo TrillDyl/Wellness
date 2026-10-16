@@ -22,15 +22,17 @@ struct StatsView: View {
                 VStack(spacing: 16) {
                     StrengthProgressView()
                     weighInCard
-                    bodyweightChart
+                    BodyweightCard(entries: entries)
                 }
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
             .background(AppTheme.background)
             .navigationTitle("Stats")
+            .keyboardDoneToolbar()
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { loadTodayValues() }
+            .sensoryFeedback(trigger: showSavedBanner) { _, saved in saved ? .success : nil }
         }
     }
 
@@ -54,7 +56,7 @@ struct StatsView: View {
 
             HStack {
                 Spacer()
-                StepperDoubleInput(label: "lb", value: $bodyweight, step: 0.2, minimum: 0, maximum: 999, decimals: 1, fieldWidth: 96)
+                StepperDoubleInput(label: "lb", value: $bodyweight, step: 0.2, minimum: 0, maximum: 999, decimals: 1, fieldWidth: 96, accessibilityName: "Bodyweight")
                 Spacer()
             }
 
@@ -86,6 +88,7 @@ struct StatsView: View {
         } else {
             modelContext.insert(WellnessEntry(date: today, bodyweight: bodyweight))
         }
+        Task { await WeighInReminder.reschedule(loggedToday: true) }
 
         let checkinId = "checkin"
         let descriptor = FetchDescriptor<DailyTaskCompletion>(
@@ -95,31 +98,16 @@ struct StatsView: View {
             modelContext.insert(DailyTaskCompletion(date: today, taskId: checkinId))
         }
 
-        HapticManager.notification(.success)
         withAnimation { showSavedBanner = true }
         Task {
             try? await Task.sleep(for: .seconds(1.5))
             withAnimation { showSavedBanner = false }
         }
     }
+}
 
-    @ViewBuilder
-    private var bodyweightChart: some View {
-        let data = entries
-            .filter { $0.bodyweight > 0 }
-            .map { (date: $0.date, value: $0.bodyweight) }
-
-        if data.count >= 3 {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Bodyweight History")
-                    .font(.title3.bold())
-                let weights = data.map(\.value)
-                Text("\(data.count) entries · \(String(format: "%.1f", weights.min() ?? 0))–\(String(format: "%.1f", weights.max() ?? 0)) lbs")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
-                MiniLineChart(data: data, lineColor: AppTheme.accent, height: 180)
-            }
-            .cardStyle()
-        }
-    }
+#Preview {
+    StatsView()
+        .modelContainer(PreviewData.container)
+        .preferredColorScheme(.dark)
 }

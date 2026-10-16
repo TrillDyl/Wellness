@@ -16,8 +16,8 @@ struct EditableSetRow: View {
                 .frame(width: AppTheme.minTapTarget, height: AppTheme.minTapTarget)
                 .buttonStyle(.plain)
 
-            StepperDoubleInput(label: "", value: $set.weight, step: weightStep, decimals: 1)
-            StepperIntInput(label: "", value: $set.reps, minimum: 1)
+            StepperDoubleInput(label: "", value: $set.weight, step: weightStep, decimals: 1, accessibilityName: "Set \(set.setNumber) weight")
+            StepperIntInput(label: "", value: $set.reps, minimum: 1, accessibilityName: "Set \(set.setNumber) reps")
         }
     }
 }

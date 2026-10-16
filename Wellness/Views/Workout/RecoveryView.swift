@@ -7,12 +7,16 @@ struct RecoveryView: View {
     @Query private var completions: [DailyTaskCompletion]
     @Environment(\.modelContext) private var modelContext
 
-    private var today: Date {
-        Calendar.current.startOfDay(for: Date())
+    private let today: Date
+
+    init(today: Date = Calendar.current.startOfDay(for: .now), onDismiss: @escaping () -> Void) {
+        self.onDismiss = onDismiss
+        self.today = today
+        _completions = Query(filter: #Predicate<DailyTaskCompletion> { $0.date == today })
     }
 
     private var todayCompletions: Set<String> {
-        Set(completions.filter { Calendar.current.isDate($0.date, inSameDayAs: today) }.map(\.taskId))
+        Set(completions.map(\.taskId))
     }
 
     private var completedCount: Int {
@@ -59,9 +63,7 @@ struct RecoveryView: View {
     }
 
     private func toggleItem(_ itemId: String) {
-        if let existing = completions.first(where: {
-            $0.taskId == itemId && Calendar.current.isDate($0.date, inSameDayAs: today)
-        }) {
+        if let existing = completions.first(where: { $0.taskId == itemId }) {
             modelContext.delete(existing)
         } else {
             modelContext.insert(DailyTaskCompletion(date: today, taskId: itemId))

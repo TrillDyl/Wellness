@@ -5,12 +5,16 @@ import UniformTypeIdentifiers
 struct DataManagementView: View {
     @Environment(\.modelContext) private var modelContext
 
-    @State private var showExportShare = false
     @State private var showImportPicker = false
     @State private var showResetAlert = false
-    @State private var exportURL: URL?
     @State private var importMessage: String?
     @State private var showImportResult = false
+    @State private var resets = 0
+    @State private var imports = 0
+
+    private var exportFile: ExportFile? {
+        (try? DataExportManager.snapshot(context: modelContext)).map(ExportFile.init)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,12 +23,14 @@ struct DataManagementView: View {
 
             GlassEffectContainer {
                 VStack(spacing: AppTheme.Spacing.sm) {
-                    Button(action: exportData) {
-                        Label("Export Data", systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+                    if let exportFile {
+                        ShareLink(item: exportFile, preview: SharePreview(exportFile.filename, image: Image(systemName: "doc.text"))) {
+                            Label("Export Data", systemImage: "square.and.arrow.up")
+                                .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .tint(AppTheme.success)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(AppTheme.success)
 
                     Button {
                         showImportPicker = true
@@ -45,13 +51,14 @@ struct DataManagementView: View {
                 }
                 .font(.system(.subheadline, weight: .semibold))
             }
+
+            Label("A backup is saved every day in Files › On My iPhone › Wellness › Backups (last \(BackupManager.keepCount) kept).", systemImage: "externaldrive.badge.checkmark")
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
         }
         .cardStyle()
-        .sheet(isPresented: $showExportShare) {
-            if let url = exportURL {
-                ShareSheet(items: [url])
-            }
-        }
+        .sensoryFeedback(.warning, trigger: resets)
+        .sensoryFeedback(.success, trigger: imports)
         .fileImporter(isPresented: $showImportPicker, allowedContentTypes: [.json]) { result in
             handleImport(result)
         }
@@ -59,32 +66,15 @@ struct DataManagementView: View {
             Button("Cancel", role: .cancel) {}
             Button("Reset", role: .destructive) {
                 try? DataExportManager.resetAllData(context: modelContext)
-                HapticManager.notification(.warning)
+                resets += 1
             }
         } message: {
-            Text("This will permanently delete all workouts, wellness entries, and checklist data. This cannot be undone.")
+            Text("This will permanently delete all workouts, weigh-ins, and checklist data. Export first if you might want it back.")
         }
         .alert("Import Complete", isPresented: $showImportResult) {
             Button("OK") {}
         } message: {
             Text(importMessage ?? "")
-        }
-    }
-
-    private func exportData() {
-        do {
-            let data = try DataExportManager.exportData(context: modelContext)
-            let formatter = DateFormatter()
-            formatter.dateFormat = "yyyy-MM-dd"
-            let filename = "ppl-wellness-\(formatter.string(from: Date())).json"
-
-            let tempURL = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
-            try data.write(to: tempURL)
-            exportURL = tempURL
-            showExportShare = true
-        } catch {
-            importMessage = "Export failed: \(error.localizedDescription)"
-            showImportResult = true
         }
     }
 
@@ -95,10 +85,9 @@ struct DataManagementView: View {
             defer { url.stopAccessingSecurityScopedResource() }
             do {
                 let data = try Data(contentsOf: url)
-                let counts = try DataExportManager.importData(data, context: modelContext)
-                importMessage = "Imported \(counts.sessions) workouts and \(counts.wellness) wellness entries."
+                importMessage = try DataExportManager.importData(data, context: modelContext).summary
                 showImportResult = true
-                HapticManager.notification(.success)
+                imports += 1
             } catch {
                 importMessage = "Import failed: \(error.localizedDescription)"
                 showImportResult = true
@@ -108,14 +97,4 @@ struct DataManagementView: View {
             showImportResult = true
         }
     }
-}
-
-struct ShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

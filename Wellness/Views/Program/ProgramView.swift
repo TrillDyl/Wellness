@@ -1,6 +1,14 @@
+import SwiftData
 import SwiftUI
 
 struct ProgramView: View {
+    /// Read so the cards refresh as soon as an exercise is edited.
+    @AppStorage(ProgramOverrides.storageKey) private var overridesData: Data?
+
+    private struct ExerciseRoute: Hashable {
+        let id: String
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -9,6 +17,8 @@ struct ProgramView: View {
                     programCard(dayType: .push)
                     programCard(dayType: .pull)
                     programCard(dayType: .legs)
+                    ReminderSettingsCard()
+                        .padding(.horizontal)
                     recoveryCard
                     wellnessReferenceCard
                     DataManagementView()
@@ -18,6 +28,9 @@ struct ProgramView: View {
             }
             .background(AppTheme.background)
             .navigationTitle("Program")
+            .navigationDestination(for: ExerciseRoute.self) { route in
+                ExerciseSettingsView(exerciseId: route.id)
+            }
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -47,6 +60,7 @@ struct ProgramView: View {
     }
 
     private func programCard(dayType: DayType) -> some View {
+        let overrides = ProgramOverrides.decode(overridesData)
         let exercises = ExerciseCatalog.exercises(for: dayType)
         let totalSets = exercises.reduce(0) { $0 + $1.defaultSets }
         return VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
@@ -62,6 +76,7 @@ struct ProgramView: View {
             }
 
             ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
+                NavigationLink(value: ExerciseRoute(id: exercise.id)) {
                 HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
                     Text("\(index + 1)")
                         .font(.system(.footnote, design: .rounded, weight: .bold).monospacedDigit())
@@ -70,8 +85,16 @@ struct ProgramView: View {
                         .background(dayType.tint.opacity(0.14), in: .circle)
 
                     VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
-                        Text(exercise.name)
-                            .font(.system(.subheadline, weight: .semibold))
+                        HStack(spacing: AppTheme.Spacing.xs) {
+                            Text(exercise.name)
+                                .font(.system(.subheadline, weight: .semibold))
+                            if overrides[exercise.id] != nil {
+                                Image(systemName: "pencil.circle.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(dayType.tint)
+                                    .accessibilityLabel("Edited")
+                            }
+                        }
                         Text(exercise.notes)
                             .font(.caption)
                             .foregroundStyle(AppTheme.textTertiary)
@@ -82,12 +105,21 @@ struct ProgramView: View {
                     VStack(alignment: .trailing, spacing: AppTheme.Spacing.xxs) {
                         Text(exercise.repRangeText)
                             .font(AppTheme.Typography.number)
-                        Text("+\(WorkoutStats.formatWeight(exercise.weightIncrement)) lb · \(exercise.restSeconds / 60) min")
+                        Text("+\(WorkoutStats.formatWeight(exercise.weightIncrement)) lb · \(Duration.seconds(exercise.restSeconds).formatted(.time(pattern: .minuteSecond)))")
                             .font(.caption)
                             .foregroundStyle(AppTheme.textTertiary)
                     }
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(.caption, weight: .semibold))
+                        .foregroundStyle(AppTheme.textTertiary)
+                        .accessibilityHidden(true)
                 }
+                .contentShape(.rect)
                 .accessibilityElement(children: .combine)
+                .accessibilityHint("Edit sets, reps, weight step, and rest")
+                }
+                .buttonStyle(.plain)
 
                 if index < exercises.count - 1 {
                     Divider().overlay(AppTheme.separator)
@@ -120,6 +152,7 @@ struct ProgramView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
         .padding(.horizontal)
     }
@@ -148,7 +181,14 @@ struct ProgramView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
         .padding(.horizontal)
     }
+}
+
+#Preview {
+    ProgramView()
+        .modelContainer(PreviewData.container)
+        .preferredColorScheme(.dark)
 }

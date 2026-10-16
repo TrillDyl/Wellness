@@ -29,6 +29,7 @@ struct ExerciseCardView: View {
             }
         }
         .cardStyle()
+        .sensoryFeedback(.impact(weight: .light), trigger: setWeights.count)
         .overlay {
             RoundedRectangle(cornerRadius: AppTheme.cornerRadius)
                 .strokeBorder(allDone ? AppTheme.success.opacity(0.5) : .clear, lineWidth: 1.5)
@@ -39,7 +40,7 @@ struct ExerciseCardView: View {
         switch recommendation.status {
         case .new: AppTheme.textSecondary
         case .up, .mixed: AppTheme.success
-        case .hold: AppTheme.warning
+        case .hold, .down: AppTheme.warning
         }
     }
 
@@ -86,6 +87,7 @@ struct ExerciseCardView: View {
         case .new: "sparkles"
         case .up, .mixed: "arrow.up.right"
         case .hold: "equal"
+        case .down: "arrow.down.right"
         }
     }
 
@@ -112,7 +114,7 @@ struct ExerciseCardView: View {
         .accessibilityLabel("\(doneCount) of \(setDone.count) sets done")
     }
 
-    private func lastSetsText(_ sets: [SetLog]) -> String {
+    private func lastSetsText(_ sets: [LoggedSet]) -> String {
         let allSameWeight = Set(sets.map(\.weight)).count == 1
         if allSameWeight {
             let w = formatWeight(sets.first?.weight ?? 0)
@@ -158,7 +160,6 @@ struct ExerciseCardView: View {
                     setWeights.append(setWeights.last ?? 0)
                     setReps.append(setReps.last ?? exercise.repRangeMin)
                     setDone.append(false)
-                    HapticManager.impact(.light)
                 }
                 .tint(AppTheme.accent)
 
@@ -167,14 +168,13 @@ struct ExerciseCardView: View {
                         setWeights.removeLast()
                         setReps.removeLast()
                         setDone.removeLast()
-                        HapticManager.impact(.light)
                     }
                     .tint(AppTheme.textSecondary)
                 }
 
                 Spacer()
 
-                Label("\(exercise.restSeconds / 60) min rest", systemImage: "timer")
+                Label("\(Duration.seconds(exercise.restSeconds).formatted(.time(pattern: .minuteSecond))) rest", systemImage: "timer")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textTertiary)
             }

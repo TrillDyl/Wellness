@@ -46,6 +46,7 @@ struct WorkoutView: View {
             }
             .background(AppTheme.background)
             .navigationTitle("Workout")
+            .sensoryFeedback(trigger: activeWorkoutType) { _, type in type != nil ? .impact(weight: .medium) : nil }
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(item: $activeWorkoutType) { type in
                 ActiveWorkoutView(dayType: type) {
@@ -133,7 +134,6 @@ struct WorkoutView: View {
         let lastSession = sessions.first { $0.dayType == type.rawValue }
 
         return Button {
-            HapticManager.impact(.medium)
             start(type)
         } label: {
             HStack(spacing: 16) {
@@ -182,3 +182,8 @@ struct WorkoutView: View {
     }
 }
 
+#Preview {
+    WorkoutView(selectedDayType: .constant(nil))
+        .modelContainer(PreviewData.container)
+        .preferredColorScheme(.dark)
+}

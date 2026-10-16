@@ -31,13 +31,16 @@ struct ActiveWorkoutView: View {
     }
 
     private var lastSession: WorkoutSession? {
-        allSessions.first { $0.dayType == dayType.rawValue }
+        ExerciseHistory.newestFirst(allSessions).first { $0.dayType == dayType.rawValue }
     }
 
     private var recommendations: [OverloadRecommendation] {
-        exercises.map { exercise in
-            let lastLog = lastSession?.exercises.first { $0.exerciseId == exercise.id }
-            return ProgressiveOverloadEngine.calculate(exercise: exercise, lastExerciseLog: lastLog)
+        let history = ExerciseHistory.newestFirst(allSessions)
+        return exercises.map { exercise in
+            ProgressiveOverloadEngine.calculate(
+                exercise: exercise,
+                lastSets: ExerciseHistory.lastSets(for: exercise.id, in: history)
+            )
         }
     }
 
@@ -101,6 +104,7 @@ struct ActiveWorkoutView: View {
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
+            .keyboardDoneToolbar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: "xmark") {
@@ -133,6 +137,7 @@ struct ActiveWorkoutView: View {
             }
         }
         .onAppear { initializeSets() }
+        .sensoryFeedback(trigger: showSuccess) { _, shown in shown ? .success : nil }
         .onChange(of: currentDraft) { _, draft in
             guard isLoaded, !isSaving else { return }
             draftData = draft.encoded()
@@ -207,6 +212,7 @@ struct ActiveWorkoutView: View {
             .buttonStyle(.glassProminent)
             .tint(doneSets == totalSets && totalSets > 0 ? AppTheme.success : dayType.tint)
             .disabled(isSaving)
+            .hiddenWhileTypingNumbers()
             .confirmationDialog(
                 "\(totalSets - doneSets) set\(totalSets - doneSets == 1 ? "" : "s") not checked off",
                 isPresented: $showFinishDialog,
@@ -322,7 +328,6 @@ struct ActiveWorkoutView: View {
             modelContext.insert(DailyTaskCompletion(date: today, taskId: workoutTaskId))
         }
 
-        HapticManager.notification(.success)
         withAnimation { showSuccess = true }
 
         restEndDate = nil
@@ -355,4 +360,10 @@ struct ActiveWorkoutView: View {
             }
         }
     }
+}
+
+#Preview {
+    ActiveWorkoutView(dayType: .push) {}
+        .modelContainer(PreviewData.container)
+        .preferredColorScheme(.dark)
 }

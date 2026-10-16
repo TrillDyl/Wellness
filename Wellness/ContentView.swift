@@ -3,6 +3,8 @@ import SwiftUI
 struct ContentView: View {
     @State private var selectedTab = 0
     @State private var selectedDayType: DayType?
+    @AppStorage(WorkoutDraft.storageKey) private var draftData: Data?
+    private let router = NotificationRouter.shared
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -28,5 +30,19 @@ struct ContentView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(AppTheme.accent)
+        .onChange(of: router.pendingRoute) { _, route in
+            guard let route else { return }
+            router.pendingRoute = nil
+            switch route {
+            case .stats:
+                selectedTab = 2
+            case .workout:
+                selectedTab = 1
+                // Reopen the workout you were resting in.
+                if let draft = WorkoutDraft.decode(draftData), !draft.isStale {
+                    selectedDayType = draft.dayType
+                }
+            }
+        }
     }
 }

@@ -2,115 +2,134 @@ import Foundation
 import SwiftData
 
 enum DataExportManager {
-    static func exportData(context: ModelContext) throws -> Data {
-        let sessionsDescriptor = FetchDescriptor<WorkoutSession>(sortBy: [SortDescriptor(\.date)])
-        let sessions = try context.fetch(sessionsDescriptor)
+    struct ImportResult: Equatable {
+        var newSessions = 0
+        var skippedSessions = 0
+        var newWeighIns = 0
+        var skippedWeighIns = 0
 
-        let wellnessDescriptor = FetchDescriptor<WellnessEntry>(sortBy: [SortDescriptor(\.date)])
-        let wellness = try context.fetch(wellnessDescriptor)
-
-        let tasksDescriptor = FetchDescriptor<DailyTaskCompletion>(sortBy: [SortDescriptor(\.date)])
-        let tasks = try context.fetch(tasksDescriptor)
-
-        let exportSessions = sessions.map { session in
-            ExportWorkoutSession(
-                id: session.id,
-                date: session.date,
-                dayType: session.dayType,
-                completedAt: session.completedAt,
-                exercises: session.exercises.sorted { $0.order < $1.order }.map { log in
-                    ExportExerciseLog(
-                        id: log.id,
-                        exerciseId: log.exerciseId,
-                        order: log.order,
-                        sets: log.sortedSets.map { set in
-                            ExportSetLog(
-                                id: set.id,
-                                setNumber: set.setNumber,
-                                weight: set.weight,
-                                reps: set.reps
-                            )
-                        }
-                    )
-                }
-            )
+        var summary: String {
+            var parts = ["Imported \(newSessions) workout\(newSessions == 1 ? "" : "s") and \(newWeighIns) weigh-in\(newWeighIns == 1 ? "" : "s")."]
+            if skippedSessions + skippedWeighIns > 0 {
+                parts.append("Skipped \(skippedSessions + skippedWeighIns) already in the app.")
+            }
+            return parts.joined(separator: " ")
         }
+    }
 
-        let exportWellness = wellness.map { entry in
-            ExportWellnessEntry(
-                id: entry.id,
-                date: entry.date,
-                sleep: entry.sleep,
-                bodyweight: entry.bodyweight,
-                water: entry.water,
-                energy: entry.energy,
-                mood: entry.mood
-            )
-        }
+    // MARK: Export
 
-        let exportTasks = tasks.map { task in
-            ExportDailyTask(id: task.id, date: task.date, taskId: task.taskId)
-        }
+    static func snapshot(context: ModelContext) throws -> ExportData {
+        let sessions = try context.fetch(FetchDescriptor<WorkoutSession>(sortBy: [SortDescriptor(\.date)]))
+        let wellness = try context.fetch(FetchDescriptor<WellnessEntry>(sortBy: [SortDescriptor(\.date)]))
+        let tasks = try context.fetch(FetchDescriptor<DailyTaskCompletion>(sortBy: [SortDescriptor(\.date)]))
 
-        let exportData = ExportData(
-            exportDate: Date(),
-            workoutSessions: exportSessions,
-            wellnessEntries: exportWellness,
-            dailyTaskCompletions: exportTasks
+        return ExportData(
+            exportDate: .now,
+            workoutSessions: sessions.map { session in
+                ExportWorkoutSession(
+                    id: session.id,
+                    date: session.date,
+                    dayType: session.dayType,
+                    completedAt: session.completedAt,
+                    exercises: session.exercises.sorted { $0.order < $1.order }.map { log in
+                        ExportExerciseLog(
+                            id: log.id,
+                            exerciseId: log.exerciseId,
+                            order: log.order,
+                            sets: log.sortedSets.map { ExportSetLog(id: $0.id, setNumber: $0.setNumber, weight: $0.weight, reps: $0.reps) }
+                        )
+                    }
+                )
+            },
+            wellnessEntries: wellness.map {
+                ExportWellnessEntry(id: $0.id, date: $0.date, sleep: $0.sleep, bodyweight: $0.bodyweight,
+                                    water: $0.water, energy: $0.energy, mood: $0.mood)
+            },
+            dailyTaskCompletions: tasks.map { ExportDailyTask(id: $0.id, date: $0.date, taskId: $0.taskId) },
+            programOverrides: ProgramOverrides.load()
         )
+    }
 
+    nonisolated static func encode(_ export: ExportData) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try encoder.encode(exportData)
+        return try encoder.encode(export)
     }
 
-    static func importData(_ data: Data, context: ModelContext) throws -> (sessions: Int, wellness: Int) {
+    static func exportData(context: ModelContext) throws -> Data {
+        try encode(snapshot(context: context))
+    }
+
+    // MARK: Import
+
+    /// Adds records from an export, skipping anything already in the app (matched by ID,
+    /// or by date for weigh-ins), so importing the same file twice changes nothing.
+    @discardableResult
+    static func importData(_ data: Data, context: ModelContext) throws -> ImportResult {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         let imported = try decoder.decode(ExportData.self, from: data)
+        var result = ImportResult()
 
+        let existingSessions = Set(try context.fetch(FetchDescriptor<WorkoutSession>()).map(\.id))
         for exportSession in imported.workoutSessions {
+            guard !existingSessions.contains(exportSession.id) else {
+                result.skippedSessions += 1
+                continue
+            }
             let session = WorkoutSession(date: exportSession.date, dayType: exportSession.dayType)
             session.id = exportSession.id
             session.completedAt = exportSession.completedAt
-
             for exportLog in exportSession.exercises {
                 let log = ExerciseLog(exerciseId: exportLog.exerciseId, order: exportLog.order)
                 log.id = exportLog.id
-
                 for exportSet in exportLog.sets {
-                    let setLog = SetLog(setNumber: exportSet.setNumber, weight: exportSet.weight, reps: exportSet.reps)
-                    setLog.id = exportSet.id
-                    log.sets.append(setLog)
+                    let set = SetLog(setNumber: exportSet.setNumber, weight: exportSet.weight, reps: exportSet.reps)
+                    set.id = exportSet.id
+                    log.sets.append(set)
                 }
-
                 session.exercises.append(log)
             }
-
             context.insert(session)
+            result.newSessions += 1
         }
 
+        let existingWellness = try context.fetch(FetchDescriptor<WellnessEntry>())
+        var wellnessIDs = Set(existingWellness.map(\.id))
+        var wellnessDays = Set(existingWellness.map(\.date))
         for exportEntry in imported.wellnessEntries {
-            let entry = WellnessEntry(
-                date: exportEntry.date,
-                bodyweight: exportEntry.bodyweight,
-                sleep: exportEntry.sleep,
-                water: exportEntry.water,
-                energy: exportEntry.energy,
-                mood: exportEntry.mood
-            )
+            let day = Calendar.current.startOfDay(for: exportEntry.date)
+            guard !wellnessIDs.contains(exportEntry.id), !wellnessDays.contains(day) else {
+                result.skippedWeighIns += 1
+                continue
+            }
+            let entry = WellnessEntry(date: exportEntry.date, bodyweight: exportEntry.bodyweight, sleep: exportEntry.sleep,
+                                      water: exportEntry.water, energy: exportEntry.energy, mood: exportEntry.mood)
             entry.id = exportEntry.id
             context.insert(entry)
+            wellnessIDs.insert(entry.id)
+            wellnessDays.insert(day)
+            result.newWeighIns += 1
         }
 
+        let existingTasks = try context.fetch(FetchDescriptor<DailyTaskCompletion>())
+        var taskKeys = Set(existingTasks.map { "\($0.date.timeIntervalSince1970)|\($0.taskId)" })
         for exportTask in imported.dailyTaskCompletions {
             let task = DailyTaskCompletion(date: exportTask.date, taskId: exportTask.taskId)
+            let key = "\(task.date.timeIntervalSince1970)|\(task.taskId)"
+            guard taskKeys.insert(key).inserted else { continue }
             task.id = exportTask.id
             context.insert(task)
         }
 
-        return (sessions: imported.workoutSessions.count, wellness: imported.wellnessEntries.count)
+        // Program edits on this device win; the import only fills in exercises you haven't edited.
+        if let incoming = imported.programOverrides, !incoming.isEmpty {
+            ProgramOverrides.save(ProgramOverrides.load().merging(incoming) { local, _ in local })
+        }
+
+        return result
     }
 
     static func resetAllData(context: ModelContext) throws {

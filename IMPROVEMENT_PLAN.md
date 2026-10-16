@@ -1,5 +1,36 @@
 # Improvement Plan
 
+## Status — all items addressed (2026-10-16)
+
+| # | Item | Outcome |
+|---|---|---|
+| 1–4 | Discard confirmation, drafts, checked-only saves, edit/delete history | Done (32865fc) |
+| 5 | Duplicate imports | Done: skips IDs already present (and weigh-ins on days already logged); tested |
+| 6 | Targets only from same day type | Done: `ExerciseHistory` finds the latest log of each exercise across all sessions |
+| 7 | Set count copied from last session | Done: program's set count wins; extra rows repeat the last set's target |
+| 8 | Never lowering weight | Done: 2+ reps under the range drops one step |
+| 9, 14 | Machine weight steps | Done: weight step editable per exercise in Program |
+| 10 | Same-day ordering | Done: sorted by finish time (`sortDate`) |
+| 11 | Tests | Done: `WellnessTests` target, 22 Swift Testing tests (engine, history, overrides, drafts, import, PRs) |
+| 12 | Edit program in app | Done: sets, rep range, weight step, rest per exercise (Program › tap an exercise) |
+| 13 | Reminder settings | Done: on/off + time in Program; skips days already logged |
+| 15 | iCloud sync | **Not possible on a free Apple ID team.** Replaced with automatic daily JSON backups in Files › On My iPhone › Wellness › Backups (last 7 kept) |
+| 16 | Notification taps | Done: rest alert reopens the workout, weigh-in alert opens Stats |
+| 17 | Dead code | Done |
+| 18 | Three bodyweight charts | Done: one `BodyweightTrendChart`; axis fits the data instead of starting at 0. History's duplicate progression chart removed (Stats › Strength covers it) |
+| 19 | PR recomputation | Done: one pass for the whole list |
+| 20 | Unfiltered queries | Done: checklist/recovery query only today |
+| 21 | UIKit leftovers | Done: `ShareLink` export, `.sensoryFeedback` haptics, no UIKit imports left |
+| 22 | Swift 6 | Done: app and tests build in Swift 6 mode with no warnings |
+| 23 | One type per file | Done |
+| 24 | Previews | Done: in-memory sample data + previews for the main screens |
+| 25 | VoiceOver | Done: steppers read as "Set 1 weight", "Increase set 1 weight", etc. |
+| 26 | Keyboard Done | Was worse than suspected: **no** Done button showed on iOS 26. Replaced with an app-drawn Done button above the number pad |
+
+---
+
+## Original review
+
 Review of all 39 Swift files (~3,400 lines) plus the real data copied from the phone on 2026-10-16.
 Ordered by impact. **P1 = bugs that lose or corrupt data, P2 = bugs that give wrong targets, P3 = missing features worth having, P4 = code health.**
 

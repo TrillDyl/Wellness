@@ -6,6 +6,7 @@ struct HomeView: View {
     @Binding var selectedDayType: DayType?
 
     @Query(sort: \WellnessEntry.date) private var wellnessEntries: [WellnessEntry]
+    @State private var startTaps = 0
 
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -34,7 +35,7 @@ struct HomeView: View {
                     .padding(.horizontal)
 
                     TodaySessionCard(dayType: todayType) {
-                        HapticManager.impact(.medium)
+                        startTaps += 1
                         selectedDayType = todayType
                         selectedTab = 1
                     }
@@ -50,15 +51,11 @@ struct HomeView: View {
                     QuickStatsRow()
                         .padding(.horizontal)
 
-                    if recentBodyweightData.count >= 3 {
-                        VStack(alignment: .leading, spacing: 8) {
+                    if wellnessEntries.filter({ $0.bodyweight > 0 }).count >= 3 {
+                        VStack(alignment: .leading, spacing: AppTheme.Spacing.sm) {
                             Text("Bodyweight Trend")
                                 .font(.headline)
-                            MiniLineChart(
-                                data: recentBodyweightData,
-                                lineColor: AppTheme.accent,
-                                height: 140
-                            )
+                            BodyweightTrendChart(entries: wellnessEntries, height: 140)
                         }
                         .cardStyle()
                         .padding(.horizontal)
@@ -67,15 +64,16 @@ struct HomeView: View {
                 .padding(.vertical)
             }
             .scrollDismissesKeyboard(.interactively)
+            .sensoryFeedback(.impact(weight: .medium), trigger: startTaps)
             .background(AppTheme.background)
             .navigationTitle("PPL Tracker")
             .navigationBarTitleDisplayMode(.inline)
         }
     }
+}
 
-    private var recentBodyweightData: [(date: Date, value: Double)] {
-        wellnessEntries
-            .filter { $0.bodyweight > 0 }
-            .map { (date: $0.date, value: $0.bodyweight) }
-    }
+#Preview {
+    HomeView(selectedTab: .constant(0), selectedDayType: .constant(nil))
+        .modelContainer(PreviewData.container)
+        .preferredColorScheme(.dark)
 }

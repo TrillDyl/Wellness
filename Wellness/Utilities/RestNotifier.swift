@@ -22,6 +22,7 @@ enum RestNotifier {
         content.body = nextUp.map { "Next up: \($0)" } ?? "Time for your next set."
         content.sound = .default
         content.interruptionLevel = .active
+        content.userInfo = ["route": NotificationRouter.Route.workout.rawValue]
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
         center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))

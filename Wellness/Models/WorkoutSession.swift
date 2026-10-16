@@ -18,4 +18,9 @@ final class WorkoutSession {
         self.completedAt = nil
         self.exercises = []
     }
+
+    /// `date` is start-of-day, so same-day sessions tie; finish time breaks the tie.
+    var sortDate: Date {
+        completedAt ?? date
+    }
 }

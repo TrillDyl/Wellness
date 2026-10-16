@@ -13,7 +13,7 @@ struct SetInputRow: View {
         HStack(spacing: AppTheme.Spacing.sm) {
             completeButton
 
-            StepperDoubleInput(label: "", value: $weight, step: weightStep, decimals: 1)
+            StepperDoubleInput(label: "", value: $weight, step: weightStep, decimals: 1, accessibilityName: "Set \(setNumber) weight")
                 .overlay(alignment: .topTrailing) {
                     if isWeightUp && !isComplete {
                         Image(systemName: "arrow.up.circle.fill")
@@ -26,7 +26,7 @@ struct SetInputRow: View {
                 }
                 .opacity(isComplete ? 0.55 : 1)
 
-            StepperIntInput(label: "", value: $reps, minimum: 1)
+            StepperIntInput(label: "", value: $reps, minimum: 1, accessibilityName: "Set \(setNumber) reps")
                 .opacity(isComplete ? 0.55 : 1)
         }
         .animation(AppTheme.Motion.quick, value: isComplete)
@@ -36,10 +36,7 @@ struct SetInputRow: View {
         Button {
             isComplete.toggle()
             if isComplete {
-                HapticManager.impact(.medium)
                 onComplete()
-            } else {
-                HapticManager.impact(.light)
             }
         } label: {
             ZStack {
@@ -59,6 +56,7 @@ struct SetInputRow: View {
             .frame(width: AppTheme.minTapTarget, height: AppTheme.minTapTarget)
         }
         .buttonStyle(.plain)
+        .sensoryFeedback(trigger: isComplete) { _, done in .impact(weight: done ? .medium : .light) }
         .accessibilityLabel(isComplete ? "Set \(setNumber) complete" : "Complete set \(setNumber)")
     }
 }

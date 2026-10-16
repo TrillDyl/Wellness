@@ -3,11 +3,16 @@ import SwiftData
 
 @main
 struct WellnessApp: App {
+    init() {
+        NotificationRouter.shared.install()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(.dark)
-                .task { await WeighInReminder.schedule() }
+                .modifier(ReminderRefresh())
+                .modifier(BackupOnBackground())
         }
         .modelContainer(for: [
             WorkoutSession.self,
