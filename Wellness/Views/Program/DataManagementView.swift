@@ -17,42 +17,33 @@ struct DataManagementView: View {
             Text("Data Management")
                 .font(.headline)
 
-            Button {
-                exportData()
-            } label: {
-                Label("Export Data", systemImage: "square.and.arrow.up")
-                    .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(AppTheme.success)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.buttonRadius))
-            }
+            GlassEffectContainer {
+                VStack(spacing: AppTheme.Spacing.sm) {
+                    Button(action: exportData) {
+                        Label("Export Data", systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(AppTheme.success)
 
-            Button {
-                showImportPicker = true
-            } label: {
-                Label("Import Data", systemImage: "square.and.arrow.down")
-                    .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(AppTheme.cardBackgroundLighter)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.buttonRadius))
-            }
+                    Button {
+                        showImportPicker = true
+                    } label: {
+                        Label("Import Data", systemImage: "square.and.arrow.down")
+                            .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+                    }
+                    .buttonStyle(.glass)
 
-            Button {
-                showResetAlert = true
-            } label: {
-                Label("Reset All Data", systemImage: "trash")
-                    .font(.system(.subheadline, weight: .medium))
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.buttonRadius)
-                            .stroke(AppTheme.accent, lineWidth: 1.5)
-                    )
+                    Button(role: .destructive) {
+                        showResetAlert = true
+                    } label: {
+                        Label("Reset All Data", systemImage: "trash")
+                            .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+                    }
+                    .buttonStyle(.glass)
+                    .tint(AppTheme.accent)
+                }
+                .font(.system(.subheadline, weight: .semibold))
             }
         }
         .cardStyle()

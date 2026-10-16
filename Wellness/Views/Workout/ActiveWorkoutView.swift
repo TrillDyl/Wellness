@@ -86,6 +86,22 @@ struct ActiveWorkoutView: View {
             }
         }
         .onAppear { initializeSets() }
+        .task { await RestNotifier.requestAuthorization() }
+        .onChange(of: restEndDate) { _, newValue in
+            if let newValue {
+                RestNotifier.schedule(at: newValue, nextUp: nextUpName())
+            } else {
+                RestNotifier.cancel()
+            }
+        }
+        .onDisappear { RestNotifier.cancel() }
+    }
+
+    /// The exercise you'll be doing after this rest: the first one with sets left.
+    private func nextUpName() -> String? {
+        guard let index = setDone.indices.first(where: { !setDone[$0].allSatisfy(\.self) }),
+              index < exercises.count else { return nil }
+        return exercises[index].name
     }
 
     private var progressHeader: some View {

@@ -46,7 +46,7 @@ struct RecoveryView: View {
                 }
                 .padding(.vertical)
             }
-            .background(Color.black)
+            .background(AppTheme.background)
             .navigationTitle("Recovery")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

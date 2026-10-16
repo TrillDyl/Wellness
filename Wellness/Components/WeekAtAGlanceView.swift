@@ -11,52 +11,43 @@ struct WeekAtAGlanceView: View {
 
     var body: some View {
         let weekDates = currentWeekDates()
-        HStack(spacing: 0) {
+        HStack(spacing: AppTheme.Spacing.xs) {
             ForEach(Array(zip(weekDates.indices, weekDates)), id: \.0) { index, date in
-                let dayType = DayType.scheduled(for: weekdayOrder[index])
-                let isToday = calendar.isDateInToday(date)
-                let hasWorkout = hasWorkout(on: date)
-
-                VStack(spacing: 6) {
-                    Text(dayLabels[index])
-                        .font(.system(.caption, weight: .semibold))
-                        .foregroundStyle(isToday ? .white : AppTheme.textSecondary)
-
-                    ZStack {
-                        if hasWorkout {
-                            Circle()
-                                .fill(AppTheme.success)
-                                .frame(width: 28, height: 28)
-                            Image(systemName: "checkmark")
-                                .font(.system(.caption, weight: .bold))
-                                .foregroundStyle(.white)
-                        } else if isToday {
-                            Circle()
-                                .stroke(AppTheme.accent, lineWidth: 2)
-                                .frame(width: 28, height: 28)
-                            Circle()
-                                .fill(AppTheme.accent)
-                                .frame(width: 8, height: 8)
-                        } else if date < Date() {
-                            Circle()
-                                .stroke(AppTheme.textTertiary, lineWidth: 1.5)
-                                .frame(width: 28, height: 28)
-                        } else {
-                            Circle()
-                                .stroke(AppTheme.textTertiary.opacity(0.4), lineWidth: 1)
-                                .frame(width: 28, height: 28)
-                        }
-                    }
-
-                    Text(dayType.scheduleLabel)
-                        .font(.system(.caption2, weight: .medium))
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-                .frame(maxWidth: .infinity)
+                dayColumn(
+                    label: dayLabels[index],
+                    dayType: DayType.scheduled(for: weekdayOrder[index]),
+                    isToday: calendar.isDateInToday(date),
+                    isDone: hasWorkout(on: date),
+                    isPast: date < calendar.startOfDay(for: .now)
+                )
             }
         }
-        .padding(.vertical, 12)
-        .padding(.horizontal, 8)
+    }
+
+    private func dayColumn(label: String, dayType: DayType, isToday: Bool, isDone: Bool, isPast: Bool) -> some View {
+        VStack(spacing: AppTheme.Spacing.sm) {
+            Text(label)
+                .font(.system(.caption, weight: isToday ? .heavy : .semibold))
+                .foregroundStyle(isToday ? AppTheme.textPrimary : AppTheme.textSecondary)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 12)
+                    .fill(isDone ? dayType.tint : dayType.tint.opacity(isPast ? 0.06 : 0.14))
+                Image(systemName: isDone ? "checkmark" : dayType.symbol)
+                    .font(.system(.footnote, weight: .bold))
+                    .foregroundStyle(isDone ? .white : dayType.tint.opacity(isPast ? 0.4 : 1))
+            }
+            .frame(height: 40)
+            .overlay {
+                if isToday {
+                    RoundedRectangle(cornerRadius: 12)
+                        .strokeBorder(dayType.tint, lineWidth: 2)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(dayType.displayName)\(isDone ? ", done" : "")\(isToday ? ", today" : "")")
     }
 
     private func currentWeekDates() -> [Date] {

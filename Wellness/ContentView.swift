@@ -6,36 +6,27 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selectedTab) {
-            HomeView(selectedTab: $selectedTab, selectedDayType: $selectedDayType)
-                .tabItem {
-                    Label("Home", systemImage: "house.fill")
-                }
-                .tag(0)
+            Tab("Home", systemImage: "house.fill", value: 0) {
+                HomeView(selectedTab: $selectedTab, selectedDayType: $selectedDayType)
+            }
 
-            WorkoutView(selectedDayType: $selectedDayType)
-                .tabItem {
-                    Label("Workout", systemImage: "dumbbell.fill")
-                }
-                .tag(1)
+            Tab("Workout", systemImage: "dumbbell.fill", value: 1) {
+                WorkoutView(selectedDayType: $selectedDayType)
+            }
 
-            StatsView()
-                .tabItem {
-                    Label("Stats", systemImage: "chart.line.uptrend.xyaxis")
-                }
-                .tag(2)
+            Tab("Stats", systemImage: "chart.line.uptrend.xyaxis", value: 2) {
+                StatsView()
+            }
 
-            HistoryView()
-                .tabItem {
-                    Label("History", systemImage: "clock.fill")
-                }
-                .tag(3)
+            Tab("History", systemImage: "clock.fill", value: 3) {
+                HistoryView()
+            }
 
-            ProgramView()
-                .tabItem {
-                    Label("Program", systemImage: "list.bullet.clipboard.fill")
-                }
-                .tag(4)
+            Tab("Program", systemImage: "list.bullet.clipboard.fill", value: 4) {
+                ProgramView()
+            }
         }
+        .tabBarMinimizeBehavior(.onScrollDown)
         .tint(AppTheme.accent)
     }
 }

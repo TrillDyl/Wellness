@@ -19,8 +19,13 @@ struct HistoryView: View {
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.black)
+            .background(AppTheme.background)
             .navigationTitle("History")
+            .navigationDestination(for: UUID.self) { id in
+                if let session = sessions.first(where: { $0.id == id }) {
+                    SessionDetailView(session: session)
+                }
+            }
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -122,17 +127,11 @@ struct HistoryView: View {
             }
             .cardStyle()
         } else {
-            VStack(spacing: 8) {
-                Image(systemName: "scalemass.fill")
-                    .font(.title)
-                    .foregroundStyle(AppTheme.textTertiary)
-                Text("Log bodyweight in the Stats tab to see your trend here")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textTertiary)
-                    .multilineTextAlignment(.center)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
+            ContentUnavailableView(
+                "No bodyweight yet",
+                systemImage: "scalemass",
+                description: Text("Log bodyweight in the Stats tab to see your trend here.")
+            )
             .cardStyle()
         }
     }
@@ -162,6 +161,7 @@ struct HistoryView: View {
     @ViewBuilder
     private var progressionChart: some View {
         let chartData = progressionData(for: selectedExerciseId)
+        let tint = ExerciseCatalog.exercise(byId: selectedExerciseId)?.category.tint ?? AppTheme.accent
 
         if chartData.count >= 2 {
             Chart {
@@ -171,14 +171,14 @@ struct HistoryView: View {
                         y: .value("Weight", point.weight),
                         series: .value("Series", "Weight")
                     )
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(tint)
                     .interpolationMethod(.catmullRom)
 
                     PointMark(
                         x: .value("Date", point.date),
                         y: .value("Weight", point.weight)
                     )
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(tint)
                     .symbolSize(30)
                 }
             }
@@ -203,16 +203,16 @@ struct HistoryView: View {
 
             HStack(spacing: 16) {
                 HStack(spacing: 4) {
-                    Circle().fill(AppTheme.accent).frame(width: 8, height: 8)
+                    Circle().fill(tint).frame(width: 8, height: 8)
                     Text("Weight (lb)").font(.caption).foregroundStyle(AppTheme.textSecondary)
                 }
             }
         } else {
-            Text("Need 2+ sessions for a trend")
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textTertiary)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.vertical, 20)
+            ContentUnavailableView(
+                "Not enough data",
+                systemImage: "chart.xyaxis.line",
+                description: Text("Log this lift in 2 or more sessions to see a trend.")
+            )
         }
     }
 
@@ -233,95 +233,53 @@ struct HistoryView: View {
     }
 
     private var recentSessionsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Recent Sessions")
+        VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+            Text("Sessions")
                 .font(.title3.bold())
 
             if sessions.isEmpty {
-                Text("No workouts logged yet")
-                    .font(.subheadline)
-                    .foregroundStyle(AppTheme.textTertiary)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 20)
+                ContentUnavailableView(
+                    "No workouts yet",
+                    systemImage: "dumbbell",
+                    description: Text("Finished workouts show up here.")
+                )
             } else {
-                ForEach(sessions) { session in
-                    SessionRowView(session: session)
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(sessionsByMonth, id: \.month) { group in
+                        Text(group.month, format: .dateTime.month(.wide).year())
+                            .font(AppTheme.Typography.sectionHeader)
+                            .textCase(.uppercase)
+                            .foregroundStyle(AppTheme.textTertiary)
+                            .padding(.top, AppTheme.Spacing.md)
+                            .padding(.bottom, AppTheme.Spacing.xs)
+
+                        ForEach(group.sessions) { session in
+                            NavigationLink(value: session.id) {
+                                SessionRowView(
+                                    session: session,
+                                    prCount: WorkoutStats.personalRecords(in: session, history: sessions).count
+                                )
+                            }
+                            .buttonStyle(.plain)
+
+                            if session.id != group.sessions.last?.id {
+                                Divider().overlay(AppTheme.separator)
+                            }
+                        }
+                    }
                 }
             }
         }
         .cardStyle()
     }
-}
 
-struct SessionRowView: View {
-    let session: WorkoutSession
-    @State private var isExpanded = false
-
-    private var dayType: DayType {
-        DayType(rawValue: session.dayType) ?? .push
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    isExpanded.toggle()
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    DayBadge(dayType: dayType, size: 36)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(dayType.displayName.uppercased())
-                            .font(.system(.subheadline, weight: .bold))
-                            .foregroundStyle(.white)
-                        Text(session.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-
-                    Spacer()
-
-                    let totalSets = session.exercises.reduce(0) { $0 + $1.sets.count }
-                    Text("\(session.exercises.count) exercises · \(totalSets) sets")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textTertiary)
-
-                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textTertiary)
-                }
-                .padding(.vertical, 8)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-
-            if isExpanded {
-                VStack(alignment: .leading, spacing: 6) {
-                    ForEach(session.exercises.sorted { $0.order < $1.order }) { log in
-                        let name = ExerciseCatalog.exercise(byId: log.exerciseId)?.name ?? log.exerciseId
-                        let setsStr = log.sortedSets.map { set in
-                            let w = set.weight.truncatingRemainder(dividingBy: 1) == 0
-                                ? "\(Int(set.weight))"
-                                : String(format: "%.1f", set.weight)
-                            return "\(w)×\(set.reps)"
-                        }.joined(separator: "  ")
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(name)
-                                .font(.system(.footnote, weight: .medium))
-                                .foregroundStyle(.white)
-                            Text(setsStr)
-                                .font(.system(.caption, design: .rounded).monospacedDigit())
-                                .foregroundStyle(AppTheme.textSecondary)
-                        }
-                        .padding(.vertical, 2)
-                    }
-                }
-                .padding(.leading, 44)
-                .padding(.bottom, 8)
-                .transition(.opacity)
-            }
+    private var sessionsByMonth: [(month: Date, sessions: [WorkoutSession])] {
+        let calendar = Calendar.current
+        let grouped = Dictionary(grouping: sessions) { session in
+            calendar.dateInterval(of: .month, for: session.date)?.start ?? session.date
         }
+        return grouped
+            .map { (month: $0.key, sessions: $0.value.sorted { $0.date > $1.date }) }
+            .sorted { $0.month > $1.month }
     }
 }

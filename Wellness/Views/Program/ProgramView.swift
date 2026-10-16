@@ -16,7 +16,7 @@ struct ProgramView: View {
                 }
                 .padding(.vertical)
             }
-            .background(Color.black)
+            .background(AppTheme.background)
             .navigationTitle("Program")
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -25,7 +25,7 @@ struct ProgramView: View {
     private var scheduleCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Weekly Schedule")
-                .font(.headline)
+                .font(.title3.bold())
 
             // Monday-first, driven by the same schedule the app uses.
             ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { weekday in
@@ -48,40 +48,49 @@ struct ProgramView: View {
 
     private func programCard(dayType: DayType) -> some View {
         let exercises = ExerciseCatalog.exercises(for: dayType)
-        return VStack(alignment: .leading, spacing: 12) {
-            Label(dayType.displayName, systemImage: dayType.symbol)
-                .font(.headline)
-                .foregroundStyle(dayType.tint)
+        let totalSets = exercises.reduce(0) { $0 + $1.defaultSets }
+        return VStack(alignment: .leading, spacing: AppTheme.Spacing.md) {
+            HStack(spacing: AppTheme.Spacing.md) {
+                DayBadge(dayType: dayType, size: 44)
+                VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+                    Text(dayType.displayName)
+                        .font(.title3.bold())
+                    Text("\(exercises.count) exercises · \(totalSets) sets · \(dayType.description)")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
 
             ForEach(Array(exercises.enumerated()), id: \.element.id) { index, exercise in
-                HStack(alignment: .top, spacing: 10) {
-                    Text("\(index + 1).")
-                        .font(.system(.footnote, design: .rounded, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(width: 24, alignment: .trailing)
+                HStack(alignment: .center, spacing: AppTheme.Spacing.md) {
+                    Text("\(index + 1)")
+                        .font(.system(.footnote, design: .rounded, weight: .bold).monospacedDigit())
+                        .foregroundStyle(dayType.tint)
+                        .frame(width: 28, height: 28)
+                        .background(dayType.tint.opacity(0.14), in: .circle)
 
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
                         Text(exercise.name)
-                            .font(.system(.subheadline, weight: .medium))
-                        HStack(spacing: 8) {
-                            Text(exercise.notes)
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.textTertiary)
-                            Spacer()
-                            let incStr = exercise.weightIncrement.truncatingRemainder(dividingBy: 1) == 0
-                                ? "\(Int(exercise.weightIncrement))"
-                                : String(format: "%.1f", exercise.weightIncrement)
-                            Text("+\(incStr)lb")
-                                .font(.system(.caption, design: .rounded, weight: .medium).monospacedDigit())
-                                .foregroundStyle(AppTheme.success)
-                            Text(exercise.repRangeText)
-                                .font(.system(.caption, design: .rounded, weight: .medium).monospacedDigit())
-                                .foregroundStyle(AppTheme.textSecondary)
-                        }
+                            .font(.system(.subheadline, weight: .semibold))
+                        Text(exercise.notes)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textTertiary)
+                    }
+
+                    Spacer(minLength: 0)
+
+                    VStack(alignment: .trailing, spacing: AppTheme.Spacing.xxs) {
+                        Text(exercise.repRangeText)
+                            .font(AppTheme.Typography.number)
+                        Text("+\(WorkoutStats.formatWeight(exercise.weightIncrement)) lb · \(exercise.restSeconds / 60) min")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textTertiary)
                     }
                 }
+                .accessibilityElement(children: .combine)
+
                 if index < exercises.count - 1 {
-                    Divider().background(AppTheme.textTertiary.opacity(0.3))
+                    Divider().overlay(AppTheme.separator)
                 }
             }
         }
@@ -92,7 +101,8 @@ struct ProgramView: View {
     private var recoveryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Recovery", systemImage: DayType.recovery.symbol)
-                .font(.headline)
+                .font(.title3.bold())
+                .foregroundStyle(DayType.recovery.tint)
 
             ForEach(Array(RecoveryItem.items.enumerated()), id: \.element.id) { index, item in
                 HStack(alignment: .top, spacing: 10) {
@@ -117,7 +127,7 @@ struct ProgramView: View {
     private var wellnessReferenceCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             Label("Daily Wellness", systemImage: "checklist")
-                .font(.headline)
+                .font(.title3.bold())
 
             let items = [
                 "Walk 15-20 min daily (post-meal ideal)",
@@ -131,8 +141,8 @@ struct ProgramView: View {
             ForEach(items, id: \.self) { item in
                 HStack(alignment: .top, spacing: 8) {
                     Circle()
-                        .fill(AppTheme.accent)
-                        .frame(width: 6, height: 6)
+                        .fill(AppTheme.textTertiary)
+                        .frame(width: 5, height: 5)
                         .padding(.top, 6)
                     Text(item)
                         .font(.footnote)

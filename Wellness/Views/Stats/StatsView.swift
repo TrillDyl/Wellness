@@ -91,17 +91,15 @@ struct StatsView: View {
                 ratingSelector(value: $mood)
             }
 
-            Button {
-                saveCheckIn()
-            } label: {
-                Text(showSavedBanner ? "Saved!" : "Save Check-In")
+            Button(action: saveCheckIn) {
+                Label(showSavedBanner ? "Saved" : "Save Check-In",
+                      systemImage: showSavedBanner ? "checkmark" : "square.and.arrow.down")
                     .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(showSavedBanner ? AppTheme.success : AppTheme.accent)
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.buttonRadius))
+                    .frame(maxWidth: .infinity, minHeight: AppTheme.minTapTarget)
+                    .contentTransition(.symbolEffect(.replace))
             }
+            .buttonStyle(.glassProminent)
+            .tint(showSavedBanner ? AppTheme.success : AppTheme.accent)
             .disabled(showSavedBanner)
         }
         .cardStyle()
@@ -168,7 +166,8 @@ struct StatsView: View {
 
         HapticManager.notification(.success)
         withAnimation { showSavedBanner = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
             withAnimation { showSavedBanner = false }
         }
     }

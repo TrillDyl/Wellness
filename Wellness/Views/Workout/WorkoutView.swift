@@ -32,7 +32,7 @@ struct WorkoutView: View {
                 }
                 .padding(.vertical)
             }
-            .background(Color.black)
+            .background(AppTheme.background)
             .navigationTitle("Workout")
             .navigationBarTitleDisplayMode(.inline)
             .fullScreenCover(item: $activeWorkoutType) { type in

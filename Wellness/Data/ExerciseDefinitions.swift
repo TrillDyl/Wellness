@@ -36,16 +36,6 @@ enum DayType: String, CaseIterable, Identifiable, Codable {
         let weekday = Calendar.current.component(.weekday, from: Date())
         return scheduled(for: weekday)
     }
-
-    var scheduleLabel: String {
-        switch self {
-        case .push: "P"
-        case .pull: "P"
-        case .legs: "L"
-        case .recovery: "R"
-        case .rest: "R"
-        }
-    }
 }
 
 struct ExerciseDefinition: Identifiable {
