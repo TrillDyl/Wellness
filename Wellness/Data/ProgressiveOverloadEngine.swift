@@ -70,13 +70,31 @@ enum ProgressiveOverloadEngine {
         var targets: [SetTarget] = []
         var upsCount = 0
         var holdsCount = 0
+        var rebaselinedCount = 0
 
         for i in 0..<numSets {
             let lastSet = sortedSets[i]
             let lastWeight = lastSet.weight
             let lastReps = lastSet.reps
 
-            if lastReps >= exercise.repRangeMax {
+            if lastReps > exercise.repRangeMax && lastWeight > 0 {
+                // Overshot the range (e.g. after rep ranges were lowered) — jump straight to
+                // the weight the estimated 1RM supports at the bottom of the range.
+                let newWeight = rebaselinedWeight(
+                    lastWeight: lastWeight,
+                    lastReps: lastReps,
+                    targetReps: exercise.repRangeMin,
+                    increment: exercise.weightIncrement
+                )
+                targets.append(SetTarget(
+                    setNumber: i + 1,
+                    weight: newWeight,
+                    reps: exercise.repRangeMin,
+                    status: .up
+                ))
+                upsCount += 1
+                rebaselinedCount += 1
+            } else if lastReps >= exercise.repRangeMax {
                 let newWeight = lastWeight + exercise.weightIncrement
                 targets.append(SetTarget(
                     setNumber: i + 1,
@@ -100,7 +118,10 @@ enum ProgressiveOverloadEngine {
         let overallStatus: OverloadStatus
         let note: String
 
-        if upsCount == numSets {
+        if rebaselinedCount > 0 {
+            overallStatus = upsCount == numSets ? .up : .mixed
+            note = "Above the \(exercise.repRangeMin)-\(exercise.repRangeMax) range — weight set from your estimated max"
+        } else if upsCount == numSets {
             overallStatus = .up
             let incrementText = formatNumber(exercise.weightIncrement)
             note = "+\(incrementText)lb — hit \(exercise.repRangeMax) reps on all sets!"
@@ -126,6 +147,15 @@ enum ProgressiveOverloadEngine {
             targets: targets,
             lastSets: sortedSets
         )
+    }
+
+    /// Epley estimated 1RM, converted back to a working weight for `targetReps`,
+    /// rounded down to the exercise's increment and never below a normal +1 increment.
+    static func rebaselinedWeight(lastWeight: Double, lastReps: Int, targetReps: Int, increment: Double) -> Double {
+        let estimatedMax = lastWeight * (1 + Double(lastReps) / 30)
+        let raw = estimatedMax / (1 + Double(targetReps) / 30)
+        let rounded = (raw / increment).rounded(.down) * increment
+        return max(rounded, lastWeight + increment)
     }
 
     private static func formatNumber(_ value: Double) -> String {
