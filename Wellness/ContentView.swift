@@ -24,8 +24,8 @@ struct ContentView: View {
                 HistoryView()
             }
 
-            Tab("Program", systemImage: "list.bullet.clipboard.fill", value: 4) {
-                ProgramView()
+            Tab("Diary", systemImage: "book.closed.fill", value: 4) {
+                DiaryView()
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)

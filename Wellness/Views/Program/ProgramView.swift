@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+/// Schedule, exercise settings, reminders and backups. Opened from the gear on Home.
 struct ProgramView: View {
     /// Read so the cards refresh as soon as an exercise is edited.
     @AppStorage(ProgramOverrides.storageKey) private var overridesData: Data?
@@ -10,29 +11,27 @@ struct ProgramView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    scheduleCard
-                    programCard(dayType: .push)
-                    programCard(dayType: .pull)
-                    programCard(dayType: .legs)
-                    ReminderSettingsCard()
-                        .padding(.horizontal)
-                    recoveryCard
-                    wellnessReferenceCard
-                    DataManagementView()
-                        .padding(.horizontal)
-                }
-                .padding(.vertical)
+        ScrollView {
+            VStack(spacing: 16) {
+                scheduleCard
+                programCard(dayType: .push)
+                programCard(dayType: .pull)
+                programCard(dayType: .legs)
+                ReminderSettingsCard()
+                    .padding(.horizontal)
+                recoveryCard
+                wellnessReferenceCard
+                DataManagementView()
+                    .padding(.horizontal)
             }
-            .background(AppTheme.background)
-            .navigationTitle("Program")
-            .navigationDestination(for: ExerciseRoute.self) { route in
-                ExerciseSettingsView(exerciseId: route.id)
-            }
-            .navigationBarTitleDisplayMode(.inline)
+            .padding(.vertical)
         }
+        .background(AppTheme.background)
+        .navigationTitle("Program")
+        .navigationDestination(for: ExerciseRoute.self) { route in
+            ExerciseSettingsView(exerciseId: route.id)
+        }
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private var scheduleCard: some View {
@@ -188,7 +187,9 @@ struct ProgramView: View {
 }
 
 #Preview {
-    ProgramView()
+    NavigationStack {
+        ProgramView()
+    }
         .modelContainer(PreviewData.container)
         .preferredColorScheme(.dark)
 }

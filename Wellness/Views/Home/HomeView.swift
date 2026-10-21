@@ -8,6 +8,11 @@ struct HomeView: View {
     @Query(sort: \WellnessEntry.date) private var wellnessEntries: [WellnessEntry]
     @State private var startTaps = 0
 
+    /// Value-based so Program's own exercise links resolve in this stack.
+    private enum Route: Hashable {
+        case program
+    }
+
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
         switch hour {
@@ -67,6 +72,16 @@ struct HomeView: View {
             .sensoryFeedback(.impact(weight: .medium), trigger: startTaps)
             .background(AppTheme.background)
             .navigationTitle("PPL Tracker")
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink(value: Route.program) {
+                        Label("Program", systemImage: "gearshape")
+                    }
+                }
+            }
+            .navigationDestination(for: Route.self) { _ in
+                ProgramView()
+            }
             .navigationBarTitleDisplayMode(.inline)
         }
     }
