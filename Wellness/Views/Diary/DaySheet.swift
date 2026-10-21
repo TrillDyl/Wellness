@@ -204,12 +204,14 @@ struct DaySheet: View {
                     .accessibilityLabel("Photo options")
                 }
         } else {
+            // The picker's label closure is Sendable, so main-actor state is read out here.
+            let title = isLoadingPhoto ? "Adding Photo…" : "Add Photo"
             PhotosPicker(selection: $pickedPhoto, matching: .images) {
-                Label(isLoadingPhoto ? "Adding Photo…" : "Add Photo", systemImage: "photo.badge.plus")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.accent)
-                    .frame(minHeight: AppTheme.minTapTarget)
+                Label(title, systemImage: "photo.badge.plus")
             }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(AppTheme.accent)
+            .frame(minHeight: AppTheme.minTapTarget)
             .disabled(isLoadingPhoto)
         }
     }
