@@ -1,7 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// On/off and time for the morning weigh-in reminder.
+/// On/off and time for the morning weigh-in reminder, plus when this install expires.
 struct ReminderSettingsCard: View {
     @AppStorage(WeighInReminder.enabledKey) private var isEnabled = true
     @AppStorage(WeighInReminder.minutesKey) private var minutes = WeighInReminder.defaultMinutes
@@ -36,10 +36,31 @@ struct ReminderSettingsCard: View {
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
             }
+
+            if let expiry = AppExpiry.date {
+                Divider().overlay(AppTheme.separator)
+                expiryRow(expiry)
+            }
         }
         .cardStyle()
         .task(id: "\(isEnabled)-\(minutes)") {
             await WeighInReminder.reschedule(loggedToday: loggedToday)
         }
+    }
+
+    private func expiryRow(_ expiry: Date) -> some View {
+        let isSoon = expiry.timeIntervalSinceNow < AppExpiry.warningLead * 2
+        return VStack(alignment: .leading, spacing: AppTheme.Spacing.xxs) {
+            HStack {
+                Text("App expires")
+                Spacer()
+                Text(expiry, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
+                    .foregroundStyle(isSoon ? AppTheme.warning : AppTheme.textSecondary)
+            }
+            Text("You'll get a reminder a day before. Run from Xcode to renew; your data stays.")
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+        }
+        .accessibilityElement(children: .combine)
     }
 }

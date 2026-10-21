@@ -135,3 +135,18 @@ struct WorkoutStatsTests {
         }
     }
 }
+
+struct AppExpiryTests {
+    @Test func readsExpirationDateFromSignedProfile() throws {
+        let plist = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict><key>ExpirationDate</key><date>2026-10-27T21:15:00Z</date></dict></plist>
+        """
+        // Real profiles wrap the plist in binary signature data on both sides.
+        let profile = Data([0x30, 0x82, 0x00, 0xFF]) + Data(plist.utf8) + Data([0xA0, 0x82, 0x01])
+        let expected = try Date("2026-10-27T21:15:00Z", strategy: .iso8601)
+        #expect(AppExpiry.expirationDate(inProfile: profile) == expected)
+        #expect(AppExpiry.expirationDate(inProfile: Data("not a profile".utf8)) == nil)
+    }
+}
