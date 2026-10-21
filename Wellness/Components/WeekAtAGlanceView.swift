@@ -4,6 +4,9 @@ import SwiftData
 struct WeekAtAGlanceView: View {
     @Query private var sessions: [WorkoutSession]
     @Query private var taskCompletions: [DailyTaskCompletion]
+    @Query private var notes: [DiaryEntry]
+
+    @State private var selectedDay: SelectedDay?
 
     private let calendar = Calendar.current
     private let dayLabels = ["M", "T", "W", "T", "F", "S", "S"]
@@ -13,18 +16,31 @@ struct WeekAtAGlanceView: View {
         let weekDates = currentWeekDates()
         HStack(spacing: AppTheme.Spacing.xs) {
             ForEach(Array(zip(weekDates.indices, weekDates)), id: \.0) { index, date in
-                dayColumn(
-                    label: dayLabels[index],
-                    dayType: DayType.scheduled(for: weekdayOrder[index]),
-                    isToday: calendar.isDateInToday(date),
-                    isDone: hasWorkout(on: date),
-                    isPast: date < calendar.startOfDay(for: .now)
-                )
+                let isFuture = date > calendar.startOfDay(for: .now)
+                Button {
+                    selectedDay = SelectedDay(date)
+                } label: {
+                    dayColumn(
+                        label: dayLabels[index],
+                        dayType: DayType.scheduled(for: weekdayOrder[index]),
+                        isToday: calendar.isDateInToday(date),
+                        isDone: hasWorkout(on: date),
+                        isPast: date < calendar.startOfDay(for: .now),
+                        hasNote: noteDays.contains(calendar.startOfDay(for: date))
+                    )
+                }
+                .buttonStyle(.plain)
+                .disabled(isFuture)
             }
         }
+        .daySheet($selectedDay)
     }
 
-    private func dayColumn(label: String, dayType: DayType, isToday: Bool, isDone: Bool, isPast: Bool) -> some View {
+    private var noteDays: Set<Date> {
+        Set(notes.map(\.date))
+    }
+
+    private func dayColumn(label: String, dayType: DayType, isToday: Bool, isDone: Bool, isPast: Bool, hasNote: Bool) -> some View {
         VStack(spacing: AppTheme.Spacing.sm) {
             Text(label)
                 .font(.system(.caption, weight: isToday ? .heavy : .semibold))
@@ -44,10 +60,15 @@ struct WeekAtAGlanceView: View {
                         .strokeBorder(dayType.tint, lineWidth: 2)
                 }
             }
+
+            Circle()
+                .fill(hasNote ? AppTheme.textSecondary : .clear)
+                .frame(width: 5, height: 5)
         }
         .frame(maxWidth: .infinity)
+        .contentShape(.rect)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(dayType.displayName)\(isDone ? ", done" : "")\(isToday ? ", today" : "")")
+        .accessibilityLabel("\(label), \(dayType.displayName)\(isDone ? ", done" : "")\(hasNote ? ", has note" : "")\(isToday ? ", today" : "")")
     }
 
     private func currentWeekDates() -> [Date] {

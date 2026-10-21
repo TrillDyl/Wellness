@@ -19,7 +19,8 @@ struct WellnessApp: App {
             ExerciseLog.self,
             SetLog.self,
             WellnessEntry.self,
-            DailyTaskCompletion.self
+            DailyTaskCompletion.self,
+            DiaryEntry.self
         ])
     }
 }

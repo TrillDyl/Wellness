@@ -7,7 +7,7 @@ import Testing
 struct DataImportTests {
     private func makeContext() throws -> ModelContext {
         let container = try ModelContainer(
-            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self,
+            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self, DiaryEntry.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         return ModelContext(container)
@@ -58,5 +58,24 @@ struct DataImportTests {
         #expect(result.newSessions == 1)
         let set = try #require(try target.fetch(FetchDescriptor<SetLog>()).first)
         #expect(set.weight == 185 && set.reps == 5)
+    }
+
+    @Test func diaryNotesRoundTripAndKeepOnePerDay() throws {
+        let day = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000))
+        let source = try makeContext()
+        source.insert(DiaryEntry(date: day, text: "Felt strong on bench", photo: Data([1, 2, 3])))
+        let exported = try DataExportManager.exportData(context: source)
+
+        let target = try makeContext()
+        target.insert(DiaryEntry(date: day, text: "Already here"))
+        let result = try DataExportManager.importData(exported, context: target)
+        #expect(result.newNotes == 0)
+        #expect(try target.fetch(FetchDescriptor<DiaryEntry>()).map(\.text) == ["Already here"])
+
+        let empty = try makeContext()
+        #expect(try DataExportManager.importData(exported, context: empty).newNotes == 1)
+        let restored = try #require(try empty.fetch(FetchDescriptor<DiaryEntry>()).first)
+        #expect(restored.text == "Felt strong on bench")
+        #expect(restored.photo == Data([1, 2, 3]))
     }
 }

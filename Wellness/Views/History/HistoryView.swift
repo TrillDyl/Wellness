@@ -12,6 +12,7 @@ struct HistoryView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     recentSessionsSection
+                    DiaryListCard()
                 }
                 .padding()
             }

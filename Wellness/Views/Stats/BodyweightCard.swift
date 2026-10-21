@@ -37,7 +37,7 @@ struct BodyweightCard: View {
 
                 BodyweightTrendChart(entries: logged)
 
-                Text("\(logged.count) weigh-ins")
+                Text("\(logged.count) weigh-ins · Tap a point to open that day")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textTertiary)
             } else {

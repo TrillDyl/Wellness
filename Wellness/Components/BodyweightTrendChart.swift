@@ -1,7 +1,9 @@
 import Charts
+import SwiftData
 import SwiftUI
 
 /// Bodyweight over time. The y-axis hugs the data so half-pound changes are visible.
+/// Tap a point to open that day; days with a diary note get a ringed point.
 struct BodyweightTrendChart: View {
     struct Point: Identifiable {
         let date: Date
@@ -11,6 +13,9 @@ struct BodyweightTrendChart: View {
 
     let points: [Point]
     var height: CGFloat = 180
+
+    @Query private var notes: [DiaryEntry]
+    @State private var selectedDay: SelectedDay?
 
     init(entries: [WellnessEntry], height: CGFloat = 180) {
         self.points = entries
@@ -27,6 +32,7 @@ struct BodyweightTrendChart: View {
     }
 
     var body: some View {
+        let noteDays = Set(notes.map(\.date))
         Chart(points) { point in
             AreaMark(x: .value("Date", point.date), yStart: .value("Floor", domain.lowerBound), yEnd: .value("Weight", point.weight))
                 .foregroundStyle(LinearGradient(colors: [AppTheme.accent.opacity(0.25), .clear], startPoint: .top, endPoint: .bottom))
@@ -38,6 +44,12 @@ struct BodyweightTrendChart: View {
             PointMark(x: .value("Date", point.date), y: .value("Weight", point.weight))
                 .foregroundStyle(AppTheme.accent)
                 .symbolSize(24)
+            if noteDays.contains(point.date) {
+                PointMark(x: .value("Date", point.date), y: .value("Weight", point.weight))
+                    .symbol(.circle.strokeBorder(lineWidth: 2))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .symbolSize(110)
+            }
         }
         .chartYScale(domain: domain)
         .chartYAxis {
@@ -51,7 +63,26 @@ struct BodyweightTrendChart: View {
                 AxisValueLabel().foregroundStyle(AppTheme.textSecondary)
             }
         }
+        .chartOverlay { proxy in
+            GeometryReader { geometry in
+                Rectangle()
+                    .fill(.clear)
+                    .contentShape(.rect)
+                    .onTapGesture { location in
+                        guard let plot = proxy.plotFrame else { return }
+                        let x = location.x - geometry[plot].origin.x
+                        guard let date: Date = proxy.value(atX: x), let point = nearest(to: date) else { return }
+                        selectedDay = SelectedDay(point.date)
+                    }
+            }
+        }
         .frame(height: height)
+        .sensoryFeedback(.selection, trigger: selectedDay)
+        .daySheet($selectedDay)
         .accessibilityLabel("Bodyweight trend")
+    }
+
+    private func nearest(to date: Date) -> Point? {
+        points.min { abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date)) }
     }
 }

@@ -6,7 +6,7 @@ import SwiftData
 enum PreviewData {
     @MainActor static let container: ModelContainer = {
         let container = try! ModelContainer(
-            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self,
+            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self, DiaryEntry.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let context = container.mainContext

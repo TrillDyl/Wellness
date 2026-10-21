@@ -7,9 +7,13 @@ enum DataExportManager {
         var skippedSessions = 0
         var newWeighIns = 0
         var skippedWeighIns = 0
+        var newNotes = 0
 
         var summary: String {
             var parts = ["Imported \(newSessions) workout\(newSessions == 1 ? "" : "s") and \(newWeighIns) weigh-in\(newWeighIns == 1 ? "" : "s")."]
+            if newNotes > 0 {
+                parts.append("Added \(newNotes) diary note\(newNotes == 1 ? "" : "s").")
+            }
             if skippedSessions + skippedWeighIns > 0 {
                 parts.append("Skipped \(skippedSessions + skippedWeighIns) already in the app.")
             }
@@ -23,6 +27,7 @@ enum DataExportManager {
         let sessions = try context.fetch(FetchDescriptor<WorkoutSession>(sortBy: [SortDescriptor(\.date)]))
         let wellness = try context.fetch(FetchDescriptor<WellnessEntry>(sortBy: [SortDescriptor(\.date)]))
         let tasks = try context.fetch(FetchDescriptor<DailyTaskCompletion>(sortBy: [SortDescriptor(\.date)]))
+        let diary = try context.fetch(FetchDescriptor<DiaryEntry>(sortBy: [SortDescriptor(\.date)]))
 
         return ExportData(
             exportDate: .now,
@@ -47,7 +52,8 @@ enum DataExportManager {
                                     water: $0.water, energy: $0.energy, mood: $0.mood)
             },
             dailyTaskCompletions: tasks.map { ExportDailyTask(id: $0.id, date: $0.date, taskId: $0.taskId) },
-            programOverrides: ProgramOverrides.load()
+            programOverrides: ProgramOverrides.load(),
+            diaryEntries: diary.map { ExportDiaryEntry(id: $0.id, date: $0.date, text: $0.text, updatedAt: $0.updatedAt, photo: $0.photo) }
         )
     }
 
@@ -124,6 +130,22 @@ enum DataExportManager {
             context.insert(task)
         }
 
+        // One note per day: a day that already has a note here keeps it.
+        let existingDiary = try context.fetch(FetchDescriptor<DiaryEntry>())
+        var diaryIDs = Set(existingDiary.map(\.id))
+        var diaryDays = Set(existingDiary.map(\.date))
+        for exportNote in imported.diaryEntries ?? [] {
+            let day = Calendar.current.startOfDay(for: exportNote.date)
+            guard !diaryIDs.contains(exportNote.id), !diaryDays.contains(day) else { continue }
+            let note = DiaryEntry(date: exportNote.date, text: exportNote.text, photo: exportNote.photo)
+            note.id = exportNote.id
+            note.updatedAt = exportNote.updatedAt
+            context.insert(note)
+            diaryIDs.insert(note.id)
+            diaryDays.insert(day)
+            result.newNotes += 1
+        }
+
         // Program edits on this device win; the import only fills in exercises you haven't edited.
         if let incoming = imported.programOverrides, !incoming.isEmpty {
             ProgramOverrides.save(ProgramOverrides.load().merging(incoming) { local, _ in local })
@@ -138,5 +160,6 @@ enum DataExportManager {
         try context.delete(model: SetLog.self)
         try context.delete(model: WellnessEntry.self)
         try context.delete(model: DailyTaskCompletion.self)
+        try context.delete(model: DiaryEntry.self)
     }
 }

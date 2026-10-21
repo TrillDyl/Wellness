@@ -13,7 +13,8 @@ enum BackupManager {
     static func writeBackup(context: ModelContext, now: Date = .now) {
         do {
             let snapshot = try DataExportManager.snapshot(context: context)
-            guard !snapshot.workoutSessions.isEmpty || !snapshot.wellnessEntries.isEmpty else { return }
+            guard !snapshot.workoutSessions.isEmpty || !snapshot.wellnessEntries.isEmpty
+                    || !(snapshot.diaryEntries ?? []).isEmpty else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let name = "ppl-backup-\(now.formatted(.iso8601.year().month().day())).json"
             try DataExportManager.encode(snapshot).write(to: folder.appending(path: name), options: .atomic)

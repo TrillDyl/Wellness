@@ -42,7 +42,7 @@ struct ProgramOverridesTests {
 struct ExerciseHistoryTests {
     private func makeContainer() throws -> ModelContainer {
         try ModelContainer(
-            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self,
+            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self, DiaryEntry.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
     }
