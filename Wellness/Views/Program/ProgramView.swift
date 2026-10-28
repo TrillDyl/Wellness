@@ -131,7 +131,7 @@ struct ProgramView: View {
 
     private var recoveryCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Recovery", systemImage: DayType.recovery.symbol)
+            Label("Daily Finisher", systemImage: DayType.recovery.symbol)
                 .font(.title3.bold())
                 .foregroundStyle(DayType.recovery.tint)
 

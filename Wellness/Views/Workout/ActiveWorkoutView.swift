@@ -3,6 +3,8 @@ import SwiftData
 
 struct ActiveWorkoutView: View {
     let dayType: DayType
+    /// Called once the session is saved, before the view dismisses itself.
+    var onFinish: () -> Void = {}
     let onDismiss: () -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -329,6 +331,7 @@ struct ActiveWorkoutView: View {
         }
 
         withAnimation { showSuccess = true }
+        onFinish()
 
         restEndDate = nil
         draftData = nil

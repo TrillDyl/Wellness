@@ -6,8 +6,21 @@ struct WorkoutView: View {
     @Query(sort: \WorkoutSession.date, order: .reverse) private var sessions: [WorkoutSession]
     @State private var activeWorkoutType: DayType?
     @State private var showRecovery = false
+    @State private var finisherAfterLift = false
     @State private var pendingType: DayType?
     @AppStorage(WorkoutDraft.storageKey) private var draftData: Data?
+    @Query private var todayCompletions: [DailyTaskCompletion]
+
+    init(selectedDayType: Binding<DayType?>) {
+        _selectedDayType = selectedDayType
+        let today = Calendar.current.startOfDay(for: .now)
+        _todayCompletions = Query(filter: #Predicate<DailyTaskCompletion> { $0.date == today })
+    }
+
+    private var finisherDoneToday: Bool {
+        let done = Set(todayCompletions.map(\.taskId))
+        return RecoveryItem.items.allSatisfy { done.contains($0.id) }
+    }
 
     private var resumableDraft: WorkoutDraft? {
         guard let draft = WorkoutDraft.decode(draftData), !draft.isStale, draft.hasProgress else { return nil }
@@ -48,8 +61,14 @@ struct WorkoutView: View {
             .navigationTitle("Workout")
             .sensoryFeedback(trigger: activeWorkoutType) { _, type in type != nil ? .impact(weight: .medium) : nil }
             .navigationBarTitleDisplayMode(.inline)
-            .fullScreenCover(item: $activeWorkoutType) { type in
-                ActiveWorkoutView(dayType: type) {
+            .fullScreenCover(item: $activeWorkoutType, onDismiss: {
+                // A saved lift rolls straight into the daily finisher, unless it's already done today.
+                if finisherAfterLift {
+                    finisherAfterLift = false
+                    showRecovery = true
+                }
+            }) { type in
+                ActiveWorkoutView(dayType: type, onFinish: { finisherAfterLift = !finisherDoneToday }) {
                     activeWorkoutType = nil
                 }
             }

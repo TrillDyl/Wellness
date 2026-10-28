@@ -51,7 +51,7 @@ struct RecoveryView: View {
                 .padding(.vertical)
             }
             .background(AppTheme.background)
-            .navigationTitle("Recovery")
+            .navigationTitle("Daily Finisher")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
