@@ -20,7 +20,8 @@ struct WellnessApp: App {
             SetLog.self,
             WellnessEntry.self,
             DailyTaskCompletion.self,
-            DiaryEntry.self
+            DiaryEntry.self,
+            MedicationDose.self
         ])
     }
 }

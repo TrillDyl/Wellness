@@ -46,6 +46,9 @@ struct HomeView: View {
                     }
                     .padding(.horizontal)
 
+                    DoseCard()
+                        .padding(.horizontal)
+
                     WeekAtAGlanceView()
                         .cardStyle()
                         .padding(.horizontal)

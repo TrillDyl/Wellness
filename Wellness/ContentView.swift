@@ -34,6 +34,8 @@ struct ContentView: View {
             guard let route else { return }
             router.pendingRoute = nil
             switch route {
+            case .home:
+                selectedTab = 0
             case .stats:
                 selectedTab = 2
             case .workout:

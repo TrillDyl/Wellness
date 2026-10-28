@@ -1,19 +1,22 @@
 import SwiftData
 import SwiftUI
 
-/// On/off and time for the morning weigh-in reminder, plus when this install expires.
+/// On/off and time for the morning weigh-in and Dupixent reminders, plus when this install expires.
 struct ReminderSettingsCard: View {
     @AppStorage(WeighInReminder.enabledKey) private var isEnabled = true
     @AppStorage(WeighInReminder.minutesKey) private var minutes = WeighInReminder.defaultMinutes
+    @AppStorage(DoseReminder.enabledKey) private var doseEnabled = true
+    @AppStorage(DoseReminder.minutesKey) private var doseMinutes = DoseReminder.defaultMinutes
 
     @Query(sort: \WellnessEntry.date, order: .reverse) private var entries: [WellnessEntry]
+    @Query(sort: \MedicationDose.date, order: .reverse) private var doses: [MedicationDose]
 
-    private var time: Binding<Date> {
+    private func time(_ minutes: Binding<Int>) -> Binding<Date> {
         Binding(
-            get: { Calendar.current.startOfDay(for: .now).addingTimeInterval(TimeInterval(minutes * 60)) },
+            get: { Calendar.current.startOfDay(for: .now).addingTimeInterval(TimeInterval(minutes.wrappedValue * 60)) },
             set: { date in
                 let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-                minutes = (parts.hour ?? 6) * 60 + (parts.minute ?? 30)
+                minutes.wrappedValue = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
             }
         )
     }
@@ -31,8 +34,20 @@ struct ReminderSettingsCard: View {
                 .tint(AppTheme.success)
 
             if isEnabled {
-                DatePicker("Time", selection: time, displayedComponents: .hourAndMinute)
+                DatePicker("Time", selection: time($minutes), displayedComponents: .hourAndMinute)
                 Text("Skipped on days you've already logged your weight.")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+
+            Divider().overlay(AppTheme.separator)
+
+            Toggle("\(DoseSchedule.name) due", isOn: $doseEnabled)
+                .tint(AppTheme.success)
+
+            if doseEnabled {
+                DatePicker("Time", selection: time($doseMinutes), displayedComponents: .hourAndMinute)
+                Text("On the due day, then daily until you mark it taken.")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
             }
@@ -45,6 +60,9 @@ struct ReminderSettingsCard: View {
         .cardStyle()
         .task(id: "\(isEnabled)-\(minutes)") {
             await WeighInReminder.reschedule(loggedToday: loggedToday)
+        }
+        .task(id: "\(doseEnabled)-\(doseMinutes)") {
+            await DoseReminder.reschedule(lastDose: doses.first?.date)
         }
     }
 

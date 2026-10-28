@@ -7,7 +7,7 @@ import Testing
 struct DataImportTests {
     private func makeContext() throws -> ModelContext {
         let container = try ModelContainer(
-            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self, DiaryEntry.self,
+            for: WorkoutSession.self, ExerciseLog.self, SetLog.self, WellnessEntry.self, DailyTaskCompletion.self, DiaryEntry.self, MedicationDose.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         return ModelContext(container)

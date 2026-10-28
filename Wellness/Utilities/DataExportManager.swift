@@ -8,11 +8,15 @@ enum DataExportManager {
         var newWeighIns = 0
         var skippedWeighIns = 0
         var newNotes = 0
+        var newDoses = 0
 
         var summary: String {
             var parts = ["Imported \(newSessions) workout\(newSessions == 1 ? "" : "s") and \(newWeighIns) weigh-in\(newWeighIns == 1 ? "" : "s")."]
             if newNotes > 0 {
                 parts.append("Added \(newNotes) diary note\(newNotes == 1 ? "" : "s").")
+            }
+            if newDoses > 0 {
+                parts.append("Added \(newDoses) \(DoseSchedule.name) dose\(newDoses == 1 ? "" : "s").")
             }
             if skippedSessions + skippedWeighIns > 0 {
                 parts.append("Skipped \(skippedSessions + skippedWeighIns) already in the app.")
@@ -28,6 +32,7 @@ enum DataExportManager {
         let wellness = try context.fetch(FetchDescriptor<WellnessEntry>(sortBy: [SortDescriptor(\.date)]))
         let tasks = try context.fetch(FetchDescriptor<DailyTaskCompletion>(sortBy: [SortDescriptor(\.date)]))
         let diary = try context.fetch(FetchDescriptor<DiaryEntry>(sortBy: [SortDescriptor(\.date)]))
+        let doses = try context.fetch(FetchDescriptor<MedicationDose>(sortBy: [SortDescriptor(\.date)]))
 
         return ExportData(
             exportDate: .now,
@@ -53,7 +58,8 @@ enum DataExportManager {
             },
             dailyTaskCompletions: tasks.map { ExportDailyTask(id: $0.id, date: $0.date, taskId: $0.taskId) },
             programOverrides: ProgramOverrides.load(),
-            diaryEntries: diary.map { ExportDiaryEntry(id: $0.id, date: $0.date, text: $0.text, updatedAt: $0.updatedAt, photo: $0.photo) }
+            diaryEntries: diary.map { ExportDiaryEntry(id: $0.id, date: $0.date, text: $0.text, updatedAt: $0.updatedAt, photo: $0.photo) },
+            medicationDoses: doses.map { ExportMedicationDose(id: $0.id, date: $0.date, loggedAt: $0.loggedAt) }
         )
     }
 
@@ -146,6 +152,22 @@ enum DataExportManager {
             result.newNotes += 1
         }
 
+        // One dose per day, same as logging in the app.
+        let existingDoses = try context.fetch(FetchDescriptor<MedicationDose>())
+        var doseIDs = Set(existingDoses.map(\.id))
+        var doseDays = Set(existingDoses.map(\.date))
+        for exportDose in imported.medicationDoses ?? [] {
+            let day = Calendar.current.startOfDay(for: exportDose.date)
+            guard !doseIDs.contains(exportDose.id), !doseDays.contains(day) else { continue }
+            let dose = MedicationDose(date: exportDose.date)
+            dose.id = exportDose.id
+            dose.loggedAt = exportDose.loggedAt
+            context.insert(dose)
+            doseIDs.insert(dose.id)
+            doseDays.insert(day)
+            result.newDoses += 1
+        }
+
         // Program edits on this device win; the import only fills in exercises you haven't edited.
         if let incoming = imported.programOverrides, !incoming.isEmpty {
             ProgramOverrides.save(ProgramOverrides.load().merging(incoming) { local, _ in local })
@@ -161,5 +183,6 @@ enum DataExportManager {
         try context.delete(model: WellnessEntry.self)
         try context.delete(model: DailyTaskCompletion.self)
         try context.delete(model: DiaryEntry.self)
+        try context.delete(model: MedicationDose.self)
     }
 }

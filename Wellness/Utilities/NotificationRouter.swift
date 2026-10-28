@@ -8,6 +8,7 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     enum Route: String {
         case workout
         case stats
+        case home
     }
 
     static let shared = NotificationRouter()
