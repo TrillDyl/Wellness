@@ -7,6 +7,7 @@ import { isSameDay } from '../../domain/dates'
 import { formatWeight } from '../../domain/format'
 import type { DiaryEntry, WellnessEntry } from '../../domain/models'
 import { bodyweightSummary, weightPoints } from '../../domain/stats'
+import { useOpenDay } from '../diary/DaySheet'
 
 const shortDate = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
@@ -18,6 +19,7 @@ interface Props {
 }
 
 export function BodyweightChart({ entries, notes, height, summary = false }: Props) {
+  const openDay = useOpenDay()
   const points = weightPoints(entries)
   const numbers = bodyweightSummary(points)
 
@@ -58,6 +60,7 @@ export function BodyweightChart({ entries, notes, height, summary = false }: Pro
         area
         domain={[Math.min(...weights) - 1, Math.max(...weights) + 1]}
         formatValue={(v) => formatWeight(v)}
+        onActivate={(i) => openDay(points[i].date)}
         describe={(p) => [`${formatWeight(p.value)} lb`, `${shortDate(p.date)}${p.ring ? ' · has a note' : ''}`]}
       />
       {summary && <div class="small tertiary chart-foot">{points.length} weigh-ins</div>}

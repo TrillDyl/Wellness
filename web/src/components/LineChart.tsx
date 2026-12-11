@@ -30,6 +30,8 @@ interface Props {
   describe: (point: ChartPoint) => string[]
   /** Called with the point under the crosshair, or undefined when it's cleared. */
   onSelect?: (index: number | undefined) => void
+  /** A tap or click on the plot, with the nearest point; the weight chart opens that day. */
+  onActivate?: (index: number) => void
   /** Off when the card's own summary already shows the selected point. */
   tooltip?: boolean
 }
@@ -72,7 +74,7 @@ function monotonePath(xs: number[], ys: number[]): string {
   return d
 }
 
-export function LineChart({ points, color, height, label, area = false, domain, formatValue, describe, onSelect, tooltip = true }: Props) {
+export function LineChart({ points, color, height, label, area = false, domain, formatValue, describe, onSelect, onActivate, tooltip = true }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(320)
   const [active, setActive] = useState<number>()
@@ -121,13 +123,17 @@ export function LineChart({ points, color, height, label, area = false, domain, 
     onSelect?.(index)
   }
 
-  const track = (e: PointerEvent) => {
-    const box = (e.currentTarget as SVGElement).getBoundingClientRect()
-    const px = e.clientX - box.left
+  const nearestTo = (e: MouseEvent) => {
+    const px = e.clientX - (e.currentTarget as SVGElement).getBoundingClientRect().left
     let nearest = 0
     xs.forEach((value, i) => {
       if (Math.abs(value - px) < Math.abs(xs[nearest] - px)) nearest = i
     })
+    return nearest
+  }
+
+  const track = (e: PointerEvent) => {
+    const nearest = nearestTo(e)
     if (nearest !== active) select(nearest)
   }
 
@@ -145,6 +151,8 @@ export function LineChart({ points, color, height, label, area = false, domain, 
         aria-label={label}
         onPointerMove={track}
         onPointerDown={track}
+        onClick={onActivate && ((e) => onActivate(nearestTo(e)))}
+        style={onActivate ? { cursor: 'pointer' } : undefined}
         // Touch keeps the readout after the finger lifts; a mouse clears it on leaving.
         onPointerLeave={(e) => e.pointerType === 'mouse' && select(undefined)}
       >

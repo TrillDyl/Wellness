@@ -4,12 +4,15 @@ import { db } from '../../data/db'
 import { useLive } from '../../data/useLive'
 import { dailyTasks } from '../../domain/checklists'
 import { formatWeight } from '../../domain/format'
+import { canOpenDay } from '../../domain/diary'
 import { latestBodyweight, sessionsThisWeek, weekDays } from '../../domain/home'
 import type { WellnessEntry, WorkoutSession } from '../../domain/models'
 import { dayTypeInfo, type DayType } from '../../domain/program'
 import { Icon, isIconName, type IconName } from '../../icons'
+import { useOpenDay } from '../diary/DaySheet'
 
 export function WeekAtAGlance({ sessions, noteDates }: { sessions: WorkoutSession[]; noteDates: Date[] }) {
+  const openDay = useOpenDay()
   return (
     <div class="card week">
       {weekDays(sessions, noteDates).map((d) => {
@@ -17,10 +20,12 @@ export function WeekAtAGlance({ sessions, noteDates }: { sessions: WorkoutSessio
         const tint = info.color
         const fill = d.isDone ? tint : `color-mix(in srgb, ${tint} ${d.isPast ? 6 : 14}%, transparent)`
         return (
-          <div
-            class={`week-day${d.isToday ? ' today' : ''}`}
+          <button
+            type="button"
+            class={`week-day plain${d.isToday ? ' today' : ''}`}
             key={d.date.getTime()}
-            role="img"
+            disabled={!canOpenDay(d.date)}
+            onClick={() => openDay(d.date)}
             aria-label={`${d.label}, ${info.name}${d.isDone ? ', done' : ''}${d.hasNote ? ', has note' : ''}${d.isToday ? ', today' : ''}`}
           >
             <span class="week-label">{d.label}</span>
@@ -35,7 +40,7 @@ export function WeekAtAGlance({ sessions, noteDates }: { sessions: WorkoutSessio
               {d.isDone ? <Icon name="check" size={16} /> : info.name[0]}
             </span>
             <span class="week-dot" style={{ background: d.hasNote ? 'var(--text-secondary)' : 'transparent' }} />
-          </div>
+          </button>
         )
       })}
     </div>

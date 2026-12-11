@@ -1,6 +1,8 @@
-import { useState } from 'preact/hooks'
+import { useCallback, useState } from 'preact/hooks'
 import { Icon, type IconName } from './icons'
 import type { DayType } from './domain/program'
+import { DaySheet, OpenDay } from './screens/diary/DaySheet'
+import { DiaryScreen } from './screens/diary/DiaryScreen'
 import { HistoryScreen } from './screens/history/HistoryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { StatsScreen } from './screens/stats/StatsScreen'
@@ -19,6 +21,8 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
 export function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [requestedDay, setRequestedDay] = useState<DayType>()
+  const [openDay, setOpenDay] = useState<Date>()
+  const closeDay = useCallback(() => setOpenDay(undefined), [])
 
   const startWorkout = (day: DayType) => {
     setRequestedDay(day)
@@ -35,13 +39,13 @@ export function App() {
         return <StatsScreen />
       case 'history':
         return <HistoryScreen />
-      default:
-        return <Placeholder title={tabs.find((t) => t.id === tab)!.label} />
+      case 'diary':
+        return <DiaryScreen />
     }
   }
 
   return (
-    <>
+    <OpenDay.Provider value={setOpenDay}>
       <main>{screen()}</main>
       <nav class="tabbar" aria-label="Sections">
         {tabs.map((t) => (
@@ -51,15 +55,7 @@ export function App() {
           </button>
         ))}
       </nav>
-    </>
-  )
-}
-
-function Placeholder({ title }: { title: string }) {
-  return (
-    <section class="screen">
-      <h1>{title}</h1>
-      <div class="card muted">Coming in a later phase.</div>
-    </section>
+      {openDay && <DaySheet key={openDay.getTime()} date={openDay} onClose={closeDay} />}
+    </OpenDay.Provider>
   )
 }

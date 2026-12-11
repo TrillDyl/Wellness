@@ -1,6 +1,7 @@
 /** Everyday writes: saving a workout, ticking checklist items. */
 import { startOfDay } from '../domain/dates'
-import { makeDose, makeTaskCompletion, makeWellnessEntry, type WorkoutSession } from '../domain/models'
+import { isBlankNote } from '../domain/diary'
+import { makeDiaryEntry, makeDose, makeTaskCompletion, makeWellnessEntry, type WorkoutSession } from '../domain/models'
 import type { WellnessDB } from './db'
 
 /** IDs of the checklist items ticked on `date`. */
@@ -65,5 +66,46 @@ export async function saveWeighIn(db: WellnessDB, weight: number, now = new Date
     else await db.wellness.add(makeWellnessEntry(day, weight))
     const ticked = await db.tasks.where('[date+taskId]').equals([day, 'checkin']).count()
     if (ticked === 0) await db.tasks.add(makeTaskCompletion(day, 'checkin'))
+  })
+}
+
+/**
+ * Saves the day's note text as it's typed. Keeps one entry per day; an entry left with no text
+ * and no photo is removed.
+ */
+export async function saveNoteText(db: WellnessDB, date: Date, text: string, now = new Date()): Promise<void> {
+  const day = startOfDay(date)
+  await db.transaction('rw', db.diary, db.photos, async () => {
+    const note = await db.diary.where('date').equals(day).first()
+    if (note) {
+      if (note.text === text) return
+      const hasPhoto = (await db.photos.where('id').equals(note.id).count()) > 0
+      if (isBlankNote(text, hasPhoto)) await db.diary.delete(note.id)
+      else await db.diary.update(note.id, { text, updatedAt: now })
+    } else if (!isBlankNote(text, false)) {
+      await db.diary.add(makeDiaryEntry(day, text, undefined, now))
+    }
+  })
+}
+
+/** Adds, replaces or (with no bytes) removes the day's photo. `text` is used if the entry is new. */
+export async function setNotePhoto(db: WellnessDB, date: Date, photo: Uint8Array | undefined, text = '', now = new Date()): Promise<void> {
+  const day = startOfDay(date)
+  await db.transaction('rw', db.diary, db.photos, async () => {
+    const note = await db.diary.where('date').equals(day).first()
+    if (note) {
+      if (photo) {
+        await db.photos.put({ id: note.id, bytes: photo })
+        await db.diary.update(note.id, { updatedAt: now })
+      } else {
+        await db.photos.delete(note.id)
+        if (isBlankNote(note.text, false)) await db.diary.delete(note.id)
+        else await db.diary.update(note.id, { updatedAt: now })
+      }
+    } else if (photo) {
+      const { photo: bytes, ...entry } = makeDiaryEntry(day, text, photo, now)
+      await db.diary.add(entry)
+      await db.photos.add({ id: entry.id, bytes: bytes! })
+    }
   })
 }

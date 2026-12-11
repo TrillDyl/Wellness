@@ -15,9 +15,11 @@ interface Props {
   session: WorkoutSession
   history: WorkoutSession[]
   onBack: () => void
+  /** What the back button says; History by default. */
+  backLabel?: string
 }
 
-export function SessionDetail({ session, history, onBack }: Props) {
+export function SessionDetail({ session, history, onBack, backLabel = 'History' }: Props) {
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const day = asDayType(session.dayType)
@@ -41,7 +43,7 @@ export function SessionDetail({ session, history, onBack }: Props) {
     <section class="screen">
       <header class="nav-row">
         <button type="button" class="back" onClick={onBack}>
-          ‹ History
+          ‹ {backLabel}
         </button>
         <strong>{session.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</strong>
         <button type="button" class="back" style={{ fontWeight: editing ? 700 : 400 }} onClick={() => setEditing(!editing)}>

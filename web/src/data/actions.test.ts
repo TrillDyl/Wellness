@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { makeExerciseLog, makeSession, makeSet } from '../domain/models'
-import { completedTaskIds, deleteDose, deleteSession, logDose, saveWeighIn, saveWorkout, toggleTask, updateSession } from './actions'
+import { completedTaskIds, deleteDose, deleteSession, logDose, saveNoteText, saveWeighIn, saveWorkout, setNotePhoto, toggleTask, updateSession } from './actions'
 import { WellnessDB } from './db'
 
 let db: WellnessDB
@@ -65,4 +65,44 @@ test('a weigh-in is one entry per day, updated in place, and ticks check-in once
   expect(entries.map((e) => e.bodyweight)).toEqual([158.2])
   expect(await completedTaskIds(db, now)).toEqual(new Set(['checkin']))
   expect(await db.tasks.count()).toBe(1)
+})
+
+test('typing a note keeps one entry per day and removes it when emptied', async () => {
+  const morning = new Date(2026, 11, 11, 7)
+  await saveNoteText(db, morning, 'F', morning)
+  await saveNoteText(db, morning, 'Felt strong', now)
+  await saveNoteText(db, new Date(2026, 11, 11, 21), 'Felt strong', new Date(2026, 11, 11, 22))
+  const notes = await db.diary.toArray()
+  expect(notes).toHaveLength(1)
+  expect(notes[0].text).toBe('Felt strong')
+  expect(notes[0].date).toEqual(new Date(2026, 11, 11))
+  expect(notes[0].updatedAt).toEqual(now)
+  await saveNoteText(db, now, '  ', now)
+  expect(await db.diary.count()).toBe(0)
+  await saveNoteText(db, now, '   ', now)
+  expect(await db.diary.count()).toBe(0)
+})
+
+test('a photo keeps an otherwise empty note, and removing it removes the note', async () => {
+  const bytes = new Uint8Array([1, 2, 3])
+  await setNotePhoto(db, now, bytes, '', now)
+  const [note] = await db.diary.toArray()
+  expect(note.text).toBe('')
+  expect((await db.photos.get(note.id))?.bytes).toEqual(bytes)
+  await saveNoteText(db, now, '', now)
+  expect(await db.diary.count()).toBe(1)
+  await setNotePhoto(db, now, new Uint8Array([9]), '', now)
+  expect(await db.photos.count()).toBe(1)
+  await setNotePhoto(db, now, undefined, '', now)
+  expect(await db.diary.count()).toBe(0)
+  expect(await db.photos.count()).toBe(0)
+})
+
+test('removing the photo keeps a note that has text', async () => {
+  await saveNoteText(db, now, 'Legs day', now)
+  await setNotePhoto(db, now, new Uint8Array([1]), 'ignored', now)
+  await setNotePhoto(db, now, undefined, '', now)
+  const notes = await db.diary.toArray()
+  expect(notes.map((n) => n.text)).toEqual(['Legs day'])
+  expect(await db.photos.count()).toBe(0)
 })
