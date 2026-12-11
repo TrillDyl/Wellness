@@ -182,3 +182,8 @@ export function defaultExercise(id: string): ExerciseDefinition | undefined {
 export function exerciseById(id: string, overrides: Overrides = loadOverrides()): ExerciseDefinition | undefined {
   return allExercises(overrides).find((e) => e.id === id) ?? retiredExercises.find((e) => e.id === id)
 }
+
+/** Reads a stored day type, falling back to push like the native app's `?? .push`. */
+export function asDayType(value: string): DayType {
+  return value in dayTypeInfo ? (value as DayType) : 'push'
+}

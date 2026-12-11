@@ -46,3 +46,12 @@ export async function logDose(db: WellnessDB, date = new Date(), now = new Date(
 export async function deleteDose(db: WellnessDB, id: string): Promise<void> {
   await db.doses.delete(id)
 }
+
+/** Saves an edited session over the stored one. */
+export async function updateSession(db: WellnessDB, session: WorkoutSession): Promise<void> {
+  await db.sessions.put(session)
+}
+
+export async function deleteSession(db: WellnessDB, id: string): Promise<void> {
+  await db.sessions.delete(id)
+}

@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks'
 import { Icon, type IconName } from './icons'
 import type { DayType } from './domain/program'
+import { HistoryScreen } from './screens/history/HistoryScreen'
 import { HomeScreen } from './screens/HomeScreen'
 import { WorkoutScreen } from './screens/workout/WorkoutScreen'
 
@@ -29,6 +30,8 @@ export function App() {
         return <HomeScreen onStart={startWorkout} />
       case 'workout':
         return <WorkoutScreen requested={requestedDay} onRequestHandled={() => setRequestedDay(undefined)} />
+      case 'history':
+        return <HistoryScreen />
       default:
         return <Placeholder title={tabs.find((t) => t.id === tab)!.label} />
     }
