@@ -3,6 +3,7 @@ import { Icon, type IconName } from './icons'
 import type { DayType } from './domain/program'
 import { HistoryScreen } from './screens/history/HistoryScreen'
 import { HomeScreen } from './screens/HomeScreen'
+import { StatsScreen } from './screens/stats/StatsScreen'
 import { WorkoutScreen } from './screens/workout/WorkoutScreen'
 
 type Tab = 'home' | 'workout' | 'stats' | 'history' | 'diary'
@@ -30,6 +31,8 @@ export function App() {
         return <HomeScreen onStart={startWorkout} />
       case 'workout':
         return <WorkoutScreen requested={requestedDay} onRequestHandled={() => setRequestedDay(undefined)} />
+      case 'stats':
+        return <StatsScreen />
       case 'history':
         return <HistoryScreen />
       default:

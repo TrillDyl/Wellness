@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { makeExerciseLog, makeSession, makeSet } from '../domain/models'
-import { completedTaskIds, deleteDose, deleteSession, logDose, saveWorkout, toggleTask, updateSession } from './actions'
+import { completedTaskIds, deleteDose, deleteSession, logDose, saveWeighIn, saveWorkout, toggleTask, updateSession } from './actions'
 import { WellnessDB } from './db'
 
 let db: WellnessDB
@@ -56,4 +56,13 @@ test('an edited session is saved over the stored one and can be deleted', async 
   expect(await db.sessions.count()).toBe(1)
   await deleteSession(db, s.id)
   expect(await db.sessions.count()).toBe(0)
+})
+
+test('a weigh-in is one entry per day, updated in place, and ticks check-in once', async () => {
+  await saveWeighIn(db, 158.4, now)
+  await saveWeighIn(db, 158.2, new Date(2026, 11, 11, 7))
+  const entries = await db.wellness.toArray()
+  expect(entries.map((e) => e.bodyweight)).toEqual([158.2])
+  expect(await completedTaskIds(db, now)).toEqual(new Set(['checkin']))
+  expect(await db.tasks.count()).toBe(1)
 })

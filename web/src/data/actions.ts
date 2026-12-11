@@ -1,6 +1,6 @@
 /** Everyday writes: saving a workout, ticking checklist items. */
 import { startOfDay } from '../domain/dates'
-import { makeDose, makeTaskCompletion, type WorkoutSession } from '../domain/models'
+import { makeDose, makeTaskCompletion, makeWellnessEntry, type WorkoutSession } from '../domain/models'
 import type { WellnessDB } from './db'
 
 /** IDs of the checklist items ticked on `date`. */
@@ -54,4 +54,16 @@ export async function updateSession(db: WellnessDB, session: WorkoutSession): Pr
 
 export async function deleteSession(db: WellnessDB, id: string): Promise<void> {
   await db.sessions.delete(id)
+}
+
+/** Logs or updates today's weight and ticks today's "checkin" item if it isn't already. */
+export async function saveWeighIn(db: WellnessDB, weight: number, now = new Date()): Promise<void> {
+  const day = startOfDay(now)
+  await db.transaction('rw', db.wellness, db.tasks, async () => {
+    const existing = await db.wellness.where('date').equals(day).first()
+    if (existing) await db.wellness.update(existing.id, { bodyweight: weight })
+    else await db.wellness.add(makeWellnessEntry(day, weight))
+    const ticked = await db.tasks.where('[date+taskId]').equals([day, 'checkin']).count()
+    if (ticked === 0) await db.tasks.add(makeTaskCompletion(day, 'checkin'))
+  })
 }

@@ -3,11 +3,13 @@ import { db } from '../data/db'
 import { backupIsDue, counts, isEmpty, lastBackup } from '../data/repository'
 import { useLive } from '../data/useLive'
 import { scheduledToday, type DayType } from '../domain/program'
+import { weightPoints } from '../domain/stats'
 import { Icon } from '../icons'
 import { DoseCard } from './home/DoseCard'
 import { DailyChecklist, QuickStats, WeekAtAGlance } from './home/HomeCards'
 import { TodayCard } from './home/TodayCard'
 import { ProgramScreen } from './ProgramScreen'
+import { BodyweightChart } from './stats/BodyweightChart'
 
 function greeting(now = new Date()): string {
   const hour = now.getHours()
@@ -16,14 +18,14 @@ function greeting(now = new Date()): string {
   return 'Good evening'
 }
 
-/** Port of HomeView. The bodyweight trend chart comes with the Stats tab. */
+/** Port of HomeView. */
 export function HomeScreen({ onStart }: { onStart: (day: DayType) => void }) {
   const [showProgram, setShowProgram] = useState(false)
   const stored = useLive(() => counts(db()))
   const data = useLive(async () => {
     const d = db()
     const [sessions, wellness, doses, diary] = await Promise.all([d.sessions.toArray(), d.wellness.toArray(), d.doses.toArray(), d.diary.toArray()])
-    return { sessions, wellness, doses, noteDates: diary.map((n) => n.date) }
+    return { sessions, wellness, doses, diary, noteDates: diary.map((n) => n.date) }
   })
 
   if (showProgram) return <ProgramScreen onBack={() => setShowProgram(false)} />
@@ -65,6 +67,12 @@ export function HomeScreen({ onStart }: { onStart: (day: DayType) => void }) {
       <WeekAtAGlance sessions={data?.sessions ?? []} noteDates={data?.noteDates ?? []} />
       <DailyChecklist dayType={today} />
       <QuickStats sessions={data?.sessions ?? []} wellness={data?.wellness ?? []} />
+      {data && weightPoints(data.wellness).length >= 3 && (
+        <div class="card">
+          <h2 class="card-title">Bodyweight Trend</h2>
+          <BodyweightChart entries={data.wellness} notes={data.diary} height={140} />
+        </div>
+      )}
     </section>
   )
 }
