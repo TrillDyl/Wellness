@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { makeExerciseLog, makeSession, makeSet } from '../domain/models'
-import { completedTaskIds, saveWorkout, toggleTask } from './actions'
+import { completedTaskIds, deleteDose, logDose, saveWorkout, toggleTask } from './actions'
 import { WellnessDB } from './db'
 
 let db: WellnessDB
@@ -36,4 +36,14 @@ test('toggling a checklist item adds then removes it for that day only', async (
   expect(await completedTaskIds(db, new Date(2026, 11, 12))).toEqual(new Set())
   expect(await toggleTask(db, 'rec-catcow', now)).toBe(false)
   expect(await db.tasks.count()).toBe(0)
+})
+
+test('logging a dose adds one per day and can be deleted', async () => {
+  expect(await logDose(db, now, now)).toBe(true)
+  expect(await logDose(db, new Date(2026, 11, 11, 7), now)).toBe(false)
+  expect(await logDose(db, new Date(2026, 11, 4), now)).toBe(true)
+  const doses = await db.doses.toArray()
+  expect(doses).toHaveLength(2)
+  await deleteDose(db, doses[0].id)
+  expect(await db.doses.count()).toBe(1)
 })

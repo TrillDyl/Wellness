@@ -1,10 +1,12 @@
 import { useState } from 'preact/hooks'
 import { db } from '../data/db'
-import { backupIsDue, counts, describeCounts, isEmpty, lastBackup } from '../data/repository'
+import { backupIsDue, counts, isEmpty, lastBackup } from '../data/repository'
 import { useLive } from '../data/useLive'
-import { dailyTasks } from '../domain/checklists'
-import { dayTypeInfo, exercisesFor, repRangeText, scheduledToday, type DayType } from '../domain/program'
+import { scheduledToday, type DayType } from '../domain/program'
 import { Icon } from '../icons'
+import { DoseCard } from './home/DoseCard'
+import { DailyChecklist, QuickStats, WeekAtAGlance } from './home/HomeCards'
+import { TodayCard } from './home/TodayCard'
 import { ProgramScreen } from './ProgramScreen'
 
 function greeting(now = new Date()): string {
@@ -14,16 +16,19 @@ function greeting(now = new Date()): string {
   return 'Good evening'
 }
 
-/** Temporary Home: today's plan from the ported logic, plus the gear into Program. */
+/** Port of HomeView. The bodyweight trend chart comes with the Stats tab. */
 export function HomeScreen({ onStart }: { onStart: (day: DayType) => void }) {
   const [showProgram, setShowProgram] = useState(false)
   const stored = useLive(() => counts(db()))
+  const data = useLive(async () => {
+    const d = db()
+    const [sessions, wellness, doses, diary] = await Promise.all([d.sessions.toArray(), d.wellness.toArray(), d.doses.toArray(), d.diary.toArray()])
+    return { sessions, wellness, doses, noteDates: diary.map((n) => n.date) }
+  })
 
   if (showProgram) return <ProgramScreen onBack={() => setShowProgram(false)} />
 
   const today = scheduledToday()
-  const info = dayTypeInfo[today]
-  const exercises = exercisesFor(today)
   const nudge = stored && !isEmpty(stored) && backupIsDue(lastBackup())
 
   return (
@@ -55,37 +60,11 @@ export function HomeScreen({ onStart }: { onStart: (day: DayType) => void }) {
         </button>
       )}
 
-      <div class="card">
-        <div style={{ color: info.color, fontWeight: 700, fontSize: 22 }}>{info.name}</div>
-        <div class="muted">{info.description}</div>
-        {today !== 'rest' && (
-          <button type="button" class="button prominent" style={{ background: info.color, color: '#fff', width: '100%', marginTop: 12 }} onClick={() => onStart(today)}>
-            {today === 'recovery' ? 'Start Daily Finisher' : `Start ${info.name} Workout`}
-          </button>
-        )}
-      </div>
-      {exercises.length > 0 && (
-        <div class="card">
-          {exercises.map((e) => (
-            <div class="row" key={e.id}>
-              <span>{e.name}</span>
-              <span class="number muted">{repRangeText(e)}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      <div class="card">
-        {dailyTasks(today).map((t) => (
-          <div class="row" key={t.id}>
-            {t.label}
-          </div>
-        ))}
-      </div>
-      {stored && !isEmpty(stored) && (
-        <p class="muted small number">
-          On this device: {describeCounts(stored, ', ')}.
-        </p>
-      )}
+      <TodayCard dayType={today} sessions={data?.sessions ?? []} onStart={() => onStart(today)} />
+      <DoseCard doses={data?.doses ?? []} />
+      <WeekAtAGlance sessions={data?.sessions ?? []} noteDates={data?.noteDates ?? []} />
+      <DailyChecklist dayType={today} />
+      <QuickStats sessions={data?.sessions ?? []} wellness={data?.wellness ?? []} />
     </section>
   )
 }
