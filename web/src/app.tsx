@@ -1,6 +1,8 @@
 import { useState } from 'preact/hooks'
 import { Icon, type IconName } from './icons'
+import type { DayType } from './domain/program'
 import { HomeScreen } from './screens/HomeScreen'
+import { WorkoutScreen } from './screens/workout/WorkoutScreen'
 
 type Tab = 'home' | 'workout' | 'stats' | 'history' | 'diary'
 
@@ -14,10 +16,27 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
 
 export function App() {
   const [tab, setTab] = useState<Tab>('home')
+  const [requestedDay, setRequestedDay] = useState<DayType>()
+
+  const startWorkout = (day: DayType) => {
+    setRequestedDay(day)
+    setTab('workout')
+  }
+
+  const screen = () => {
+    switch (tab) {
+      case 'home':
+        return <HomeScreen onStart={startWorkout} />
+      case 'workout':
+        return <WorkoutScreen requested={requestedDay} onRequestHandled={() => setRequestedDay(undefined)} />
+      default:
+        return <Placeholder title={tabs.find((t) => t.id === tab)!.label} />
+    }
+  }
 
   return (
     <>
-      <main>{tab === 'home' ? <HomeScreen /> : <Placeholder title={tabs.find((t) => t.id === tab)!.label} />}</main>
+      <main>{screen()}</main>
       <nav class="tabbar" aria-label="Sections">
         {tabs.map((t) => (
           <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>

@@ -235,3 +235,529 @@ body {
   font: inherit;
   font-size: 17px;
 }
+
+/* MARK: Shared bits */
+
+.tertiary {
+  color: var(--text-tertiary);
+}
+
+.center {
+  text-align: center;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.metric {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.hero {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.day-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  font-weight: 800;
+}
+
+/* MARK: Full-screen overlays (workout, finisher) */
+
+.overlay-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+}
+
+.overlay-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: env(safe-area-inset-top) var(--space-sm) 0;
+  min-height: calc(var(--tap) + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--separator);
+}
+
+.bar-button {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 18px;
+}
+
+.bar-button.text {
+  font-size: 17px;
+}
+
+.accent {
+  color: var(--accent);
+}
+
+.overlay-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-lg);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* MARK: Workout */
+
+.day-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  width: 100%;
+  margin-bottom: var(--space-md);
+  padding: var(--space-lg);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.day-choice.today {
+  border-color: rgb(239 68 68 / 0.5);
+  background: rgb(239 68 68 / 0.15);
+}
+
+.day-choice.resume {
+  border-color: color-mix(in srgb, var(--tint) 50%, transparent);
+  background: color-mix(in srgb, var(--tint) 15%, transparent);
+}
+
+.day-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.today-chip {
+  margin-left: var(--space-sm);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.progress-bar {
+  height: 4px;
+  margin: var(--space-sm) 0;
+  border-radius: 2px;
+  background: var(--card-lighter);
+  overflow: hidden;
+}
+
+.progress-bar span {
+  display: block;
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+.exercise-card {
+  border: 1.5px solid transparent;
+}
+
+.exercise-card.all-done {
+  border-color: rgb(34 197 94 / 0.5);
+}
+
+.exercise-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.progress-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.progress-ring svg,
+.rest-timer .ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.ring-track {
+  stroke: var(--card-lighter);
+}
+
+.exercise-card.all-done .progress-ring {
+  color: var(--success);
+}
+
+.exercise-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.exercise-meta {
+  display: flex;
+  gap: var(--space-sm);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  color: var(--text-tertiary);
+  transition: transform 0.25s ease;
+}
+
+.chevron.open {
+  transform: rotate(180deg);
+}
+
+.exercise-body {
+  margin-top: var(--space-md);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--separator);
+}
+
+.set-columns,
+.set-row {
+  display: grid;
+  grid-template-columns: var(--tap) 1fr 1fr;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.set-columns {
+  margin: var(--space-sm) 0 var(--space-xs);
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  text-align: center;
+}
+
+.set-row {
+  margin-bottom: var(--space-sm);
+}
+
+.set-check {
+  width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  border-radius: 50%;
+  background: var(--card-lighter);
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.set-check.done {
+  background: var(--success);
+  color: #fff;
+  font-weight: 900;
+}
+
+.weight-cell {
+  position: relative;
+}
+
+.weight-up {
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #000;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-button);
+  background: var(--card-lighter);
+  transition: opacity 0.2s ease;
+}
+
+.stepper.dimmed {
+  opacity: 0.55;
+}
+
+.stepper button {
+  width: 36px;
+  height: var(--tap);
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.stepper input {
+  width: 100%;
+  min-width: 0;
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font-size: 19px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+}
+
+.set-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-xs);
+}
+
+.chip-button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--card-lighter);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chip-button.accent {
+  color: var(--accent);
+}
+
+.workout-footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg) calc(var(--space-sm) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--separator);
+  background: rgb(18 18 20 / 0.92);
+}
+
+.button.finish {
+  color: #fff;
+}
+
+.rest-timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-lg);
+  border-radius: 999px;
+  background: var(--card-lighter);
+}
+
+.rest-timer .ring {
+  position: static;
+  width: 32px;
+  height: 32px;
+  stroke-width: 4;
+}
+
+.rest-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.rest-timer button {
+  min-width: var(--tap);
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-lg);
+  background: rgb(0 0 0 / 0.85);
+  font-size: 28px;
+}
+
+.success-check {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: var(--success);
+  color: #fff;
+  font-size: 48px;
+  font-weight: 900;
+  animation: pop 0.4s ease;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+/* MARK: Checklist rows */
+
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 52px;
+  margin-bottom: var(--space-sm);
+  padding: var(--space-md) var(--space-lg);
+  border: 0;
+  border-radius: var(--radius-button);
+  background: var(--card);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+}
+
+.check-box {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border: 2px solid var(--text-tertiary);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.check-row.checked .check-box {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.check-row.checked > span:last-child {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+/* MARK: Action sheet */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  background: rgb(0 0 0 / 0.5);
+  animation: fade 0.2s ease;
+}
+
+.sheet {
+  width: 100%;
+  padding: var(--space-sm) var(--space-sm) calc(var(--space-sm) + env(safe-area-inset-bottom));
+  animation: slide-up 0.25s ease;
+}
+
+.sheet-group {
+  overflow: hidden;
+  margin-top: var(--space-sm);
+  border-radius: 14px;
+  background: rgb(44 44 48 / 0.97);
+}
+
+.sheet-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-md) var(--space-lg);
+  text-align: center;
+  font-size: 13px;
+}
+
+.sheet-group button {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-top: 1px solid var(--separator);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 18px;
+}
+
+.sheet-group:last-child button {
+  border-top: 0;
+  font-weight: 600;
+}
+
+.sheet-group button.destructive {
+  color: var(--accent);
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+}

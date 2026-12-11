@@ -1,0 +1,34 @@
+/** Everyday writes: saving a workout, ticking checklist items. */
+import { startOfDay } from '../domain/dates'
+import { makeTaskCompletion, type WorkoutSession } from '../domain/models'
+import type { WellnessDB } from './db'
+
+/** IDs of the checklist items ticked on `date`. */
+export async function completedTaskIds(db: WellnessDB, date = new Date()): Promise<Set<string>> {
+  const rows = await db.tasks.where('date').equals(startOfDay(date)).toArray()
+  return new Set(rows.map((r) => r.taskId))
+}
+
+/** Ticks or unticks one checklist item for the day. */
+export async function toggleTask(db: WellnessDB, taskId: string, date = new Date()): Promise<boolean> {
+  const day = startOfDay(date)
+  return db.transaction('rw', db.tasks, async () => {
+    const existing = await db.tasks.where('[date+taskId]').equals([day, taskId]).first()
+    if (existing) {
+      await db.tasks.delete(existing.id)
+      return false
+    }
+    await db.tasks.add(makeTaskCompletion(day, taskId))
+    return true
+  })
+}
+
+/** Saves a finished session and ticks today's "workout" item if it isn't already. */
+export async function saveWorkout(db: WellnessDB, session: WorkoutSession, now = new Date()): Promise<void> {
+  const day = startOfDay(now)
+  await db.transaction('rw', db.sessions, db.tasks, async () => {
+    await db.sessions.add(session)
+    const ticked = await db.tasks.where('[date+taskId]').equals([day, 'workout']).count()
+    if (ticked === 0) await db.tasks.add(makeTaskCompletion(day, 'workout'))
+  })
+}

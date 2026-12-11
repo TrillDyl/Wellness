@@ -3,7 +3,7 @@ import { db } from '../data/db'
 import { backupIsDue, counts, describeCounts, isEmpty, lastBackup } from '../data/repository'
 import { useLive } from '../data/useLive'
 import { dailyTasks } from '../domain/checklists'
-import { dayTypeInfo, exercisesFor, repRangeText, scheduledToday } from '../domain/program'
+import { dayTypeInfo, exercisesFor, repRangeText, scheduledToday, type DayType } from '../domain/program'
 import { Icon } from '../icons'
 import { ProgramScreen } from './ProgramScreen'
 
@@ -15,7 +15,7 @@ function greeting(now = new Date()): string {
 }
 
 /** Temporary Home: today's plan from the ported logic, plus the gear into Program. */
-export function HomeScreen() {
+export function HomeScreen({ onStart }: { onStart: (day: DayType) => void }) {
   const [showProgram, setShowProgram] = useState(false)
   const stored = useLive(() => counts(db()))
 
@@ -58,6 +58,11 @@ export function HomeScreen() {
       <div class="card">
         <div style={{ color: info.color, fontWeight: 700, fontSize: 22 }}>{info.name}</div>
         <div class="muted">{info.description}</div>
+        {today !== 'rest' && (
+          <button type="button" class="button prominent" style={{ background: info.color, color: '#fff', width: '100%', marginTop: 12 }} onClick={() => onStart(today)}>
+            {today === 'recovery' ? 'Start Daily Finisher' : `Start ${info.name} Workout`}
+          </button>
+        )}
       </div>
       {exercises.length > 0 && (
         <div class="card">
