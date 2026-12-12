@@ -6,4 +6,12 @@ import { requestPersistence } from './data/repository'
 // Ask the browser to keep this site's data; Safari grants it to Home Screen apps.
 void requestPersistence()
 
-render(<App />, document.getElementById('app')!)
+async function start() {
+  // Dev only: `?seed` replaces this device's data with sample training, for designing screens.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('seed')) {
+    await (await import('./dev/seed')).seed()
+  }
+  render(<App />, document.getElementById('app')!)
+}
+
+void start()

@@ -1,4 +1,4 @@
-/** Port of TodaySessionCard: today's plan on the day's colour, with Start or Resume. */
+/** Port of TodaySessionCard: the Home hero. Today's plan, lit by the day's colour, with Start or Resume. */
 import { relativeTime } from '../../domain/format'
 import { completedToday, lastSessionDate, startTitle } from '../../domain/home'
 import type { WorkoutSession } from '../../domain/models'
@@ -13,6 +13,8 @@ interface Props {
   onStart: () => void
 }
 
+const PREVIEW = 3
+
 export function TodayCard({ dayType, sessions, onStart }: Props) {
   const info = dayTypeInfo[dayType]
   const exercises = exercisesFor(dayType)
@@ -21,43 +23,56 @@ export function TodayCard({ dayType, sessions, onStart }: Props) {
   const last = lastSessionDate(sessions, dayType)
   const draft = loadDraft()
   const resuming = resumableDraft(draft)?.dayType === dayType
+  const more = exercises.length - PREVIEW
 
   return (
-    <div class="today-card" style={{ '--tint': info.color }}>
-      <div class="today-header">
-        <div>
-          <div class="today-eyebrow">TODAY</div>
-          <div class="today-name">{info.name}</div>
-          <div class="today-description">{info.description}</div>
+    <article class={`today-card${done ? ' is-done' : ''}`} style={{ '--tint': info.color }} aria-labelledby="today-name">
+      <header class="today-header">
+        <div class="grow">
+          <div class="today-eyebrow">
+            <span class="today-pip" aria-hidden="true" />
+            Today
+          </div>
+          <h2 class="today-name" id="today-name">
+            {info.name}
+          </h2>
+          <p class="today-description">{info.description}</p>
         </div>
         {done && (
-          <span class="today-done" aria-label="Done today">
-            <Icon name="check" size={28} />
+          <span class="today-done" role="img" aria-label="Done today">
+            <Icon name="check" size={24} />
           </span>
         )}
-      </div>
+      </header>
 
       {training && (
         <div class="today-preview">
-          {exercises.slice(0, 3).map((e) => (
-            <div class="row" key={e.id}>
-              <span class="ellipsis">{e.name}</span>
-              <span class="number">{repRangeText(e)}</span>
+          <ol class="today-list">
+            {exercises.slice(0, PREVIEW).map((e, i) => (
+              <li key={e.id}>
+                <span class="today-index number" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <span class="grow ellipsis">{e.name}</span>
+                <span class="today-reps number">{repRangeText(e)}</span>
+              </li>
+            ))}
+          </ol>
+          {(more > 0 || last) && (
+            <div class="today-footnote">
+              <span>{more > 0 ? `+${more} more exercise${more === 1 ? '' : 's'}` : ''}</span>
+              <span>{last ? `Last ${info.name.toLowerCase()} ${relativeTime(last)}` : ''}</span>
             </div>
-          ))}
-          <div class="row today-footnote">
-            <span>{exercises.length > 3 ? `+${exercises.length - 3} more` : ''}</span>
-            <span>{last ? `Last: ${relativeTime(last)}` : ''}</span>
-          </div>
+          )}
         </div>
       )}
 
       {dayType !== 'rest' && (
-        <button type="button" class="button today-start" onClick={onStart}>
+        <button type="button" class={`button today-start${done && !resuming ? ' secondary' : ''}`} onClick={onStart}>
           <Icon name={resuming ? 'resume' : done ? 'check' : 'play'} size={18} />
           {startTitle(dayType, info.name, draft, done)}
         </button>
       )}
-    </div>
+    </article>
   )
 }

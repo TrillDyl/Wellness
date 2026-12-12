@@ -1,0 +1,525 @@
+/* Diary: today's entry as the hero, earlier entries as a timeline, and the day sheet. */
+
+/* MARK: Today */
+
+.diary-today {
+  padding: var(--space-xl) var(--gutter);
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--accent-soft), transparent 60%),
+    var(--surface-1);
+}
+
+.diary-today-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-lg);
+}
+
+.diary-today-date {
+  color: var(--accent);
+}
+
+.diary-today-title {
+  margin-top: var(--space-xs);
+  font-size: var(--text-2xl);
+  font-weight: 750;
+  line-height: 1.1;
+}
+
+.diary-weight {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+.diary-weight svg {
+  align-self: center;
+  margin-right: var(--space-2xs);
+}
+
+.diary-weight-value {
+  color: var(--text-primary);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.diary-unit {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.diary-prompt {
+  margin: 0 0 var(--space-lg);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+
+.diary-today-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-lg);
+  width: 100%;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.diary-today-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.diary-continue {
+  display: inline-flex;
+  gap: var(--space-xs);
+  color: var(--accent);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+/* MARK: Timeline */
+
+.diary-section {
+  margin-top: var(--space-2xl);
+}
+
+.diary-month + .diary-month {
+  margin-top: var(--space-xl);
+}
+
+.diary-month-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  margin: 0 var(--space-xs) var(--space-md);
+}
+
+.diary-month-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.diary-month-count {
+  margin-left: auto;
+}
+
+.diary-timeline {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diary-row {
+  display: grid;
+  grid-template-columns: 40px 20px 1fr;
+  align-items: stretch;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+.diary-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: var(--space-md);
+  line-height: 1.1;
+}
+
+.diary-date-day {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.diary-date-week {
+  margin-top: var(--space-2xs);
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/* The thread that links one entry to the next, with a dot per day (coloured by its workout). */
+.diary-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.diary-rail::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--hairline-strong);
+  content: '';
+}
+
+.diary-timeline li:first-child .diary-rail::before {
+  top: var(--space-xl);
+}
+
+.diary-timeline li:last-child .diary-rail::before {
+  bottom: auto;
+  height: var(--space-xl);
+}
+
+.diary-timeline li:only-child .diary-rail::before {
+  display: none;
+}
+
+.diary-dot {
+  position: relative;
+  width: 10px;
+  height: 10px;
+  margin-top: 18px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  box-shadow: 0 0 0 4px var(--bg);
+}
+
+.diary-row-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-width: 0;
+  margin: 0 0 var(--space-sm) var(--space-xs);
+  padding: var(--space-md) var(--space-md) var(--space-md) var(--space-lg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-inner);
+  background: var(--surface-1);
+  box-shadow: var(--highlight);
+  transition:
+    transform var(--dur) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.diary-row:active .diary-row-card {
+  background: var(--surface-2);
+  transform: scale(var(--press-scale));
+}
+
+@media (hover: hover) {
+  .diary-row:hover .diary-row-card {
+    background: var(--surface-2);
+  }
+}
+
+.diary-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  min-width: 0;
+}
+
+.diary-row-body {
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  line-height: 1.4;
+}
+
+.diary-row-weight {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.diary-row-weight .number {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.diary-thumb {
+  flex: none;
+  border-radius: var(--radius-chip);
+  box-shadow: inset 0 0 0 1px var(--hairline), 0 4px 12px rgb(0 0 0 / 0.3);
+  object-fit: cover;
+}
+
+/* MARK: Day sheet */
+
+.day-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-date {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: var(--space-sm) var(--space-xs) var(--space-xl);
+}
+
+.sheet-date-date {
+  font-size: var(--text-2xl);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: var(--tracking-tight);
+}
+
+.day-tiles {
+  display: flex;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.day-tile {
+  --tile: var(--text-tertiary);
+  --tile-icon: var(--tile);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  box-shadow: var(--highlight), var(--shadow-card);
+  color: var(--text-primary);
+  text-align: left;
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+/* A workout tile wears its day's colour, as the one strong colour on the sheet. */
+.workout-tile {
+  border-color: color-mix(in srgb, var(--tile) 28%, var(--hairline));
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--tile) 16%, transparent), transparent 70%),
+    var(--surface-1);
+}
+
+.day-tile.empty-tile {
+  border-color: var(--hairline);
+  background: var(--surface-1);
+  box-shadow: none;
+}
+
+.day-tile-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+}
+
+.day-tile-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--radius-chip);
+  background: color-mix(in srgb, var(--tile-icon) 16%, transparent);
+  color: var(--tile-icon);
+}
+
+.day-tile-label {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.empty-tile .day-tile-label {
+  color: var(--text-tertiary);
+}
+
+.day-tile-value .number {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.empty-tile .day-tile-value {
+  color: var(--text-tertiary);
+}
+
+.day-tile-unit {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.note-card {
+  padding: var(--space-lg) var(--gutter) var(--gutter);
+}
+
+.note-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.note-field {
+  display: block;
+  width: 100%;
+  min-height: 3lh;
+  margin: var(--space-md) 0 var(--space-lg);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-md);
+  line-height: 1.55;
+  resize: none;
+  field-sizing: content;
+  caret-color: var(--accent);
+  outline: none;
+}
+
+.note-field::placeholder {
+  color: var(--text-tertiary);
+}
+
+.note-card:focus-within {
+  border-color: var(--hairline-strong);
+}
+
+.add-photo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-md);
+  border: 1px dashed var(--hairline-strong);
+  border-radius: var(--radius-inner);
+  color: var(--text-primary);
+  transition:
+    transform var(--dur) var(--ease-spring),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.add-photo:active:not(:disabled) {
+  background: var(--surface-2);
+}
+
+.add-photo:disabled {
+  opacity: 0.5;
+}
+
+.add-photo-icon {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: var(--radius-chip);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.note-photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-inner);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  animation: fade-in var(--dur-slow) var(--ease-out) both;
+}
+
+/* A soft shade at the top so the options button reads on any photo. */
+.note-photo::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 72px;
+  background: linear-gradient(rgb(0 0 0 / 0.35), transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.photo-button,
+.note-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.photo-button {
+  cursor: zoom-in;
+}
+
+.note-photo img {
+  object-fit: cover;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.photo-button:active img {
+  transform: scale(1.02);
+}
+
+.photo-menu {
+  position: absolute;
+  top: var(--space-sm);
+  right: var(--space-sm);
+  z-index: 1;
+  display: grid;
+  width: var(--tap);
+  height: var(--tap);
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 50%;
+  background: rgb(20 20 24 / 0.5);
+  color: var(--text-on-color);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.photo-menu:active {
+  transform: scale(0.92);
+}
+
+.day-saved {
+  margin: 0 var(--space-xs);
+}
+
+/* MARK: Full-screen photo */
+
+.full-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  background: rgb(0 0 0 / 0.94);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  animation: fade-in var(--dur) var(--ease-out) both;
+}
+
+.full-photo img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  animation: photo-zoom var(--dur-slow) var(--ease-spring) both;
+}
+
+.photo-menu.close {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + var(--space-md));
+  right: var(--space-lg);
+}
+
+@keyframes photo-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}

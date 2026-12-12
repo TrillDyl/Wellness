@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { ActionSheet } from '../../components/ActionSheet'
 import { DayBadge } from '../../components/DayBadge'
+import { Icon } from '../../icons'
 import { completedTaskIds } from '../../data/actions'
 import { db } from '../../data/db'
 import { useLive } from '../../data/useLive'
@@ -73,57 +74,108 @@ export function WorkoutScreen({ requested, onRequestHandled }: Props) {
 
   const byNewest = sessions ? newestFirst(sessions) : []
   const draftSets = draft?.exercises.flatMap((e) => e.done) ?? []
+  const draftDone = draftSets.filter(Boolean).length
+  const todayInfo = dayTypeInfo[today]
+  // Today's day is the hero, unless a draft is waiting: then resuming is the one big thing.
+  const hero = !draft && choices.includes(today) ? today : undefined
+  const others = choices.filter((type) => type !== hero)
+  const lastDate = (type: DayType) => byNewest.find((s) => s.dayType === type)?.date
+  const shortDate = (date: Date) => date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
   return (
-    <section class="screen">
-      <h1>Start Workout</h1>
-      <p class="muted" style={{ marginTop: -12 }}>
-        Today's schedule: {dayTypeInfo[today].name}
-      </p>
+    <section class="screen workout-picker">
+      <header class="picker-header">
+        <span class="eyebrow">Workout</span>
+        <h1>Start Workout</h1>
+        <p class="picker-today">
+          <span class="day-dot" style={{ '--tint': todayInfo.color }} aria-hidden="true" />
+          Today's schedule: <strong>{todayInfo.name}</strong>
+        </p>
+      </header>
 
       {draft && (
         <button
           type="button"
-          class="day-choice resume"
+          class="day-hero resume pressable"
           style={{ '--tint': dayTypeInfo[draft.dayType].color }}
           onClick={() => setActive(draft.dayType)}
         >
-          <DayBadge dayType={draft.dayType} />
-          <span class="day-text">
-            <strong>Unfinished {dayTypeInfo[draft.dayType].name}</strong>
-            <span class="muted small">
-              {draftSets.filter(Boolean).length}/{draftSets.length} sets · started {relativeTime(draft.startedAt)}
+          <span class="day-hero-top">
+            <span class="eyebrow day-hero-eyebrow">In progress</span>
+            <span class="tertiary small">started {relativeTime(draft.startedAt)}</span>
+          </span>
+          <span class="day-hero-main">
+            <DayBadge dayType={draft.dayType} size={56} />
+            <span class="day-text">
+              <strong class="day-hero-name">Unfinished {dayTypeInfo[draft.dayType].name}</strong>
+              <span class="muted small">
+                <span class="number">
+                  {draftDone}/{draftSets.length}
+                </span>{' '}
+                sets done
+              </span>
             </span>
           </span>
-          <strong style={{ color: dayTypeInfo[draft.dayType].color }}>Resume</strong>
+          <span class="day-hero-bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${draftSets.length ? draftDone / draftSets.length : 0})` }} />
+          </span>
+          <span class="day-hero-cta">
+            <Icon name="resume" size={18} />
+            Resume
+          </span>
         </button>
       )}
 
-      {choices.map((type) => {
-        const info = dayTypeInfo[type]
-        const isToday = type === today
-        const last = byNewest.find((s) => s.dayType === type)
-        return (
-          <button key={type} type="button" class={`day-choice${isToday ? ' today' : ''}`} onClick={() => start(type)}>
-            <DayBadge dayType={type} size={48} />
+      {hero && (
+        <button type="button" class="day-hero today pressable" style={{ '--tint': dayTypeInfo[hero].color }} onClick={() => start(hero)}>
+          <span class="day-hero-top">
+            <span class="eyebrow day-hero-eyebrow">Today</span>
+            {lastDate(hero) && <span class="tertiary small">Last: {shortDate(lastDate(hero)!)}</span>}
+          </span>
+          <span class="day-hero-main">
+            <DayBadge dayType={hero} size={56} />
             <span class="day-text">
-              <span>
-                <strong>{info.name}</strong>
-                {isToday && <span class="today-chip">Today</span>}
-              </span>
-              <span class="muted small">{info.description}</span>
-              {last && (
-                <span class="tertiary small">
-                  Last: {last.date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}
+              <strong class="day-hero-name">{dayTypeInfo[hero].name}</strong>
+              <span class="muted small">{dayTypeInfo[hero].description}</span>
+            </span>
+          </span>
+          <span class="day-hero-cta">
+            <Icon name="play" size={16} />
+            {hero === 'recovery' ? 'Open Finisher' : `Start ${dayTypeInfo[hero].name}`}
+          </span>
+        </button>
+      )}
+
+      <h2 class="section-header">{draft || hero ? 'Other days' : 'Choose a day'}</h2>
+      <div class="day-list">
+        {others.map((type) => {
+          const info = dayTypeInfo[type]
+          const isToday = type === today
+          const last = lastDate(type)
+          return (
+            <button
+              key={type}
+              type="button"
+              class={`day-choice${isToday ? ' today' : ''}`}
+              style={{ '--tint': info.color }}
+              onClick={() => start(type)}
+            >
+              <DayBadge dayType={type} size={44} />
+              <span class="day-text">
+                <span class="day-name">
+                  <strong>{info.name}</strong>
+                  {isToday && <span class="today-chip">Today</span>}
                 </span>
-              )}
-            </span>
-            <span aria-hidden="true" style={{ color: isToday ? 'var(--accent)' : 'var(--text-tertiary)' }}>
-              ▶
-            </span>
-          </button>
-        )
-      })}
+                <span class="muted small ellipsis">{info.description}</span>
+                {last && <span class="tertiary small">Last: {shortDate(last)}</span>}
+              </span>
+              <span class="day-go" aria-hidden="true">
+                <Icon name="chevron-right" size={18} />
+              </span>
+            </button>
+          )
+        })}
+      </div>
 
       {pending && draft && (
         <ActionSheet

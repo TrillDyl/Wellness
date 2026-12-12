@@ -1,0 +1,677 @@
+/* Home: the start of the day. One hero (today's training), then glanceable cards. */
+
+/* MARK: Header */
+
+.home-date {
+  margin: var(--space-sm) 0 0;
+}
+
+.home-top h1 {
+  margin: var(--space-2xs) 0 0;
+}
+
+.home-banner {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-md);
+}
+
+.home-banner-icon {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.home-banner-icon.warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+/* Shared card heading: title on the left, a quiet figure on the right. */
+.home-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.home-card-head .card-title {
+  margin: 0;
+}
+
+.home-card-head .eyebrow {
+  margin: 0;
+}
+
+/* MARK: Today (hero) */
+
+.today-card {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: var(--space-md);
+  padding: var(--space-xl);
+  border: 1px solid color-mix(in srgb, var(--tint) 28%, transparent);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tint) 40%, transparent), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tint) 16%, var(--surface-1)), var(--surface-1) 70%);
+  box-shadow: var(--highlight), var(--shadow-card);
+}
+
+.today-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-xl);
+}
+
+.today-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  color: var(--tint);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.today-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 22%, transparent);
+}
+
+.today-name {
+  margin: var(--space-xs) 0 var(--space-2xs);
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.today-description {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+}
+
+.today-done {
+  display: grid;
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--bg);
+  animation: pop var(--dur-slow) var(--ease-spring) backwards;
+}
+
+.today-preview {
+  margin-bottom: var(--space-lg);
+}
+
+.today-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.today-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 40px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--text-base);
+}
+
+.today-list li:first-child {
+  border-top: 0;
+}
+
+.today-index {
+  display: grid;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tint) 16%, transparent);
+  color: var(--tint);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+
+.today-reps {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.today-footnote {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding-top: var(--space-sm);
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.button.today-start {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  width: 100%;
+  min-height: 52px;
+  border-color: transparent;
+  background-color: var(--tint);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 60%);
+  box-shadow: 0 10px 24px -12px var(--tint);
+  color: var(--bg);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.button.today-start svg {
+  fill: currentColor;
+}
+
+/* Once today's session is logged, starting another is secondary. */
+.button.today-start.secondary {
+  background-color: color-mix(in srgb, var(--tint) 16%, transparent);
+  background-image: none;
+  box-shadow: none;
+  color: var(--tint);
+}
+
+.button.today-start.secondary svg {
+  fill: none;
+}
+
+@media (hover: hover) {
+  .button.today-start:hover:not(:disabled) {
+    background-color: var(--tint);
+    filter: brightness(1.08);
+  }
+
+  .button.today-start.secondary:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--tint) 22%, transparent);
+    filter: none;
+  }
+}
+
+/* MARK: Dose */
+
+.dose-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.dose-top .chip-button {
+  min-height: 32px;
+}
+
+.dose-body {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  margin: var(--space-md) 0 var(--space-lg);
+}
+
+.dose-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  color: var(--dose);
+}
+
+.dose-ring svg:first-child {
+  position: absolute;
+  inset: 0;
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.dose-ring .ring-track {
+  stroke: color-mix(in srgb, var(--dose) 14%, transparent);
+}
+
+.dose-ring .ring-fill {
+  stroke: currentColor;
+  transition: stroke-dashoffset var(--dur-slow) var(--ease-out);
+  animation: ring-in 900ms var(--ease-out) backwards 150ms;
+}
+
+@keyframes ring-in {
+  from {
+    stroke-dashoffset: 188.5;
+  }
+}
+
+.dose-headline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-bottom: var(--space-2xs);
+  color: var(--dose);
+  line-height: 1;
+}
+
+.dose-value {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.dose-unit {
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.dose-words {
+  font-size: var(--text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+/* Soft until the dose is due; solid once it's due or late. */
+.button.dose-action {
+  border-color: transparent;
+  background-color: color-mix(in srgb, var(--dose-button) 15%, transparent);
+  color: var(--dose-button);
+}
+
+.button.dose-action.urgent {
+  background-color: var(--dose-button);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0) 60%);
+  box-shadow: 0 8px 20px -10px var(--dose-button);
+  color: var(--bg);
+}
+
+.button.dose-action:disabled {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .button.dose-action:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--dose-button) 22%, transparent);
+  }
+
+  .button.dose-action.urgent:hover:not(:disabled) {
+    background-color: var(--dose-button);
+    filter: brightness(1.08);
+  }
+}
+
+/* Dose history overlay */
+
+.dose-log-row {
+  margin-bottom: var(--space-md);
+}
+
+.dose-history {
+  padding-top: var(--space-xs);
+  padding-bottom: var(--space-xs);
+}
+
+.dose-history-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  min-height: 60px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.dose-history-row:last-child {
+  border-bottom: 0;
+}
+
+.dose-history-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.dose-history-dot.late {
+  background: var(--warning);
+}
+
+.icon-button.dose-delete {
+  border-color: transparent;
+  background: none;
+  color: var(--text-tertiary);
+}
+
+@media (hover: hover) {
+  .icon-button.dose-delete:hover {
+    color: var(--accent);
+  }
+}
+
+/* MARK: Week strip */
+
+.week {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.week-day.plain {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: 0;
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.week-day.plain:disabled {
+  cursor: default;
+}
+
+.week-day.plain:disabled:active {
+  transform: none;
+}
+
+.week-label {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.week-day.today .week-label {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.week-cell {
+  display: grid;
+  width: 100%;
+  max-width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: var(--radius-chip);
+  background: color-mix(in srgb, var(--tint) 8%, transparent);
+  color: color-mix(in srgb, var(--tint) 75%, transparent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  transition: background-color var(--dur) var(--ease-out), color var(--dur) var(--ease-out);
+}
+
+.week-day.is-past .week-cell {
+  background: var(--surface-2);
+  color: var(--text-tertiary);
+}
+
+.week-day.is-today .week-cell {
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  box-shadow: inset 0 0 0 2px var(--tint);
+  color: var(--tint);
+}
+
+.week-day.is-done .week-cell {
+  background: color-mix(in srgb, var(--tint) 30%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 40%, transparent);
+  color: var(--tint);
+}
+
+.week-day.is-done .week-cell svg {
+  stroke-width: 3;
+  animation: pop var(--dur-slow) var(--ease-spring) backwards;
+}
+
+.week-day.is-done.today .week-cell {
+  box-shadow: 0 0 0 2px var(--surface-1), 0 0 0 4px var(--tint);
+}
+
+.week-dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.week-dot.on {
+  background: var(--text-secondary);
+}
+
+/* MARK: Daily checklist */
+
+.checklist-count {
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.checklist-of {
+  color: var(--text-tertiary);
+  font-size: var(--text-sm);
+}
+
+.checklist.all .checklist-count {
+  color: var(--success);
+}
+
+.checklist-bar {
+  height: 4px;
+  margin-bottom: var(--space-xs);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.checklist-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--success);
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease-spring);
+}
+
+.check-row.plain {
+  min-height: 52px;
+  margin: 0;
+  padding: var(--space-sm) 0;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+}
+
+.check-row.plain:last-child {
+  border-bottom: 0;
+}
+
+.check-row.plain .check-box {
+  border-color: var(--surface-3);
+}
+
+.check-row.plain.checked .check-box {
+  border-color: var(--success);
+  transform: none;
+  animation: home-check-pop var(--dur-slow) var(--ease-spring);
+}
+
+.check-box svg {
+  animation: pop var(--dur-slow) var(--ease-spring) backwards;
+  stroke-width: 3;
+}
+
+@keyframes home-check-pop {
+  40% {
+    transform: scale(1.18);
+  }
+}
+
+.check-label {
+  transition: color var(--dur) var(--ease-out);
+}
+
+.check-icon {
+  display: grid;
+  width: 28px;
+  place-items: center;
+  color: var(--text-tertiary);
+  transition: color var(--dur) var(--ease-out), opacity var(--dur) var(--ease-out);
+}
+
+.check-row.plain.checked > .check-icon {
+  opacity: 0.5;
+}
+
+.check-row.plain.checked > .grow {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-tertiary);
+}
+
+.check-row.plain.checked > span:last-child {
+  color: var(--text-tertiary);
+  text-decoration: none;
+}
+
+.all-done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+  padding: var(--space-md) var(--space-md);
+  border-radius: var(--radius-inner);
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: var(--text-base);
+  font-weight: 600;
+  animation: rise var(--dur-slow) var(--ease-spring) backwards;
+}
+
+.all-done-star {
+  display: grid;
+  color: var(--gold);
+}
+
+.all-done-star svg {
+  fill: currentColor;
+}
+
+/* MARK: Quick stats */
+
+.quick-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  padding: 0;
+  list-style: none;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  min-width: 0;
+  padding: var(--space-md) var(--space-md) var(--space-lg);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-inner);
+  background: var(--surface-1);
+  box-shadow: var(--highlight), var(--shadow-card);
+}
+
+.stat-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.stat-title svg {
+  flex: none;
+}
+
+.stat-value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: var(--text-xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+}
+
+.quick-unit {
+  color: var(--text-tertiary);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* MARK: Weight trend */
+
+.weight-head {
+  align-items: flex-end;
+}
+
+.weight-latest {
+  margin-top: var(--space-xs);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+}
+
+.weight-unit {
+  margin-left: 3px;
+  color: var(--text-tertiary);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.weight-change {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2xs);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* Neutral on purpose: whether up or down is good depends on the goal (cut or bulk). */
+.weight-change {
+  color: var(--text-secondary);
+}
+
+.weight-since {
+  color: var(--text-tertiary);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}

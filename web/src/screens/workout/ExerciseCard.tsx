@@ -4,6 +4,7 @@ import { formatClock, formatWeight } from '../../domain/format'
 import type { LoggedSet, OverloadRecommendation } from '../../domain/overload'
 import { repRangeText, restSeconds, type ExerciseDefinition } from '../../domain/program'
 import { isComplete } from '../../domain/workout'
+import { Icon, type IconName } from '../../icons'
 import type { ExerciseState } from '../../domain/workoutDraft'
 
 interface Props {
@@ -16,12 +17,12 @@ interface Props {
   onSetCompleted: (state: ExerciseState) => void
 }
 
-const statusStyle: Record<OverloadRecommendation['status'], { color: string; symbol: string }> = {
-  new: { color: 'var(--text-secondary)', symbol: '✦' },
-  up: { color: 'var(--success)', symbol: '↗' },
-  mixed: { color: 'var(--success)', symbol: '↗' },
-  hold: { color: 'var(--warning)', symbol: '=' },
-  down: { color: 'var(--warning)', symbol: '↘' },
+const statusStyle: Record<OverloadRecommendation['status'], { tone: string; icon: IconName }> = {
+  new: { tone: 'new', icon: 'sparkle' },
+  up: { tone: 'up', icon: 'trend-up' },
+  mixed: { tone: 'up', icon: 'trend-up' },
+  hold: { tone: 'hold', icon: 'target' },
+  down: { tone: 'down', icon: 'trend-down' },
 }
 
 function lastSetsText(sets: LoggedSet[]): string {
@@ -59,47 +60,70 @@ export function ExerciseCard({ exercise, recommendation, state, expanded, onTogg
     onChange({ ...state, weights: state.weights.slice(0, -1), reps: state.reps.slice(0, -1), done: state.done.slice(0, -1) })
 
   const progress = state.done.length ? doneCount / state.done.length : 0
+  const bodyId = `exercise-${exercise.id}-sets`
 
   return (
-    <div class={`card exercise-card${allDone ? ' all-done' : ''}`}>
-      <button type="button" class="exercise-header" aria-expanded={expanded} onClick={onToggleExpanded}>
+    <div class={`card lift-card${allDone ? ' is-done' : ''}${expanded ? ' expanded' : ''}`}>
+      <button type="button" class="exercise-header" aria-expanded={expanded} aria-controls={bodyId} onClick={onToggleExpanded}>
         <span class="progress-ring" aria-label={`${doneCount} of ${state.done.length} sets done`}>
           <svg viewBox="0 0 40 40" aria-hidden="true">
-            <circle cx="20" cy="20" r="17" class="ring-track" />
-            <circle cx="20" cy="20" r="17" stroke="var(--success)" stroke-opacity={progress > 0 ? 1 : 0} stroke-dasharray={`${(progress * 106.8).toFixed(1)} 106.8`} transform="rotate(-90 20 20)" />
+            <circle cx="20" cy="20" r="17" class="lift-ring-track" />
+            <circle
+              cx="20"
+              cy="20"
+              r="17"
+              class="lift-ring-fill"
+              pathLength={100}
+              stroke-dasharray="100 100"
+              stroke-dashoffset={(100 - progress * 100).toFixed(1)}
+              stroke-opacity={progress > 0 ? 1 : 0}
+              transform="rotate(-90 20 20)"
+            />
           </svg>
-          <span class="number">{allDone ? '✓' : `${doneCount}/${state.done.length}`}</span>
+          {allDone ? (
+            <span class="ring-check">
+              <Icon name="check" size={18} />
+            </span>
+          ) : (
+            <span class="number">
+              {doneCount}/{state.done.length}
+            </span>
+          )}
         </span>
         <span class="exercise-title">
           <strong>{exercise.name}</strong>
           <span class="exercise-meta">
-            <span class="number muted">{repRangeText(exercise)}</span>
+            <span class="number rep-range">{repRangeText(exercise)}</span>
             {recommendation.lastSets && recommendation.lastSets.length > 0 && (
-              <span class="tertiary small">{lastSetsText(recommendation.lastSets)}</span>
+              <span class="tertiary small number ellipsis">{lastSetsText(recommendation.lastSets)}</span>
             )}
           </span>
-          <span class="small" style={{ color: status.color, fontWeight: 500 }}>
-            {status.symbol} {recommendation.note}
+          <span class={`exercise-hint tone-${status.tone}`}>
+            <Icon name={status.icon} size={14} />
+            <span>{recommendation.note}</span>
           </span>
         </span>
-        <span class={`chevron${expanded ? ' open' : ''}`} aria-hidden="true">
-          ⌄
+        <span class={`exercise-chevron${expanded ? ' open' : ''}`} aria-hidden="true">
+          <Icon name="chevron-down" size={18} />
         </span>
       </button>
 
-      {expanded && (
+      <div class="exercise-collapse" id={bodyId} inert={!expanded}>
         <div class="exercise-body">
-          <p class="muted small">{exercise.notes}</p>
+          {exercise.notes && <p class="exercise-notes muted small">{exercise.notes}</p>}
           <div class="set-columns" aria-hidden="true">
-            <span>SET</span>
-            <span>LB</span>
-            <span>REPS</span>
+            <span>Set</span>
+            <span>Weight · lb</span>
+            <span>Reps</span>
           </div>
           {state.weights.map((weight, i) => {
             const done = state.done[i]
-            const weightUp = recommendation.targets[i]?.status === 'up' && !done
+            const target = recommendation.targets[i]
+            const weightUp = target?.status === 'up' && !done
+            const previous = recommendation.lastSets?.[i]?.weight
+            const increase = weightUp && previous !== undefined && target.weight > previous ? target.weight - previous : undefined
             return (
-              <div class="set-row" key={i}>
+              <div class={`set-row${done ? ' done' : ''}`} key={i}>
                 <button
                   type="button"
                   class={`set-check${done ? ' done' : ''}`}
@@ -107,13 +131,20 @@ export function ExerciseCard({ exercise, recommendation, state, expanded, onTogg
                   aria-pressed={done}
                   onClick={() => update(i, { done: !done })}
                 >
-                  {done ? '✓' : <span class="number">{i + 1}</span>}
+                  {done ? (
+                    <span class="set-check-icon">
+                      <Icon name="check" size={22} />
+                    </span>
+                  ) : (
+                    <span class="number">{i + 1}</span>
+                  )}
                 </button>
-                <span class="weight-cell">
+                <span class={`weight-cell${weightUp ? ' up' : ''}`}>
                   <Stepper value={weight} step={exercise.weightIncrement} name={`Set ${i + 1} weight`} dimmed={done} onChange={(w) => update(i, { weight: w })} />
                   {weightUp && (
-                    <span class="weight-up" aria-label="Weight increased">
-                      ↑
+                    <span class="weight-up" role="img" aria-label="Weight increased">
+                      <Icon name="trend-up" size={11} />
+                      {increase !== undefined && <span class="number">+{formatWeight(increase)}</span>}
                     </span>
                   )}
                 </span>
@@ -122,19 +153,24 @@ export function ExerciseCard({ exercise, recommendation, state, expanded, onTogg
             )
           })}
           <div class="set-actions">
-            <button type="button" class="chip-button accent" onClick={addSet}>
-              + Add Set
+            <button type="button" class="chip-button set-add" onClick={addSet}>
+              <Icon name="plus" size={14} />
+              Add Set
             </button>
             {state.weights.length > 1 && (
-              <button type="button" class="chip-button" onClick={removeSet}>
-                − Remove Set
+              <button type="button" class="chip-button set-remove" onClick={removeSet}>
+                <Icon name="minus" size={14} />
+                Remove Set
               </button>
             )}
             <span class="spacer" />
-            <span class="tertiary small number">⏱ {formatClock(restSeconds(exercise))} rest</span>
+            <span class="rest-note tertiary small">
+              <Icon name="timer" size={14} />
+              <span class="number">{formatClock(restSeconds(exercise))}</span> rest
+            </span>
           </div>
         </div>
-      )}
+      </div>
     </div>
   )
 }

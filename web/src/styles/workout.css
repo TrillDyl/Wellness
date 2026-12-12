@@ -1,0 +1,1006 @@
+/* Workout: the day picker, the active workout, the rest timer, and the daily finisher. */
+
+/* A small lit dot of the day's colour, used beside day names. */
+.day-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tint) 22%, transparent);
+}
+
+/* MARK: Day picker */
+
+.picker-header {
+  margin-bottom: var(--space-xl);
+}
+
+.screen .picker-header h1 {
+  margin: var(--space-2xs) 0 var(--space-sm);
+}
+
+.picker-today {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.picker-today strong {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+/* The one big thing: today's day, or the workout waiting to be resumed. */
+.day-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  width: 100%;
+  margin-bottom: var(--space-md);
+  padding: var(--space-lg) var(--space-xl) var(--space-xl);
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--tint) 34%, transparent);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--tint) 22%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tint) 10%, transparent), transparent),
+    var(--surface-1);
+  box-shadow: var(--highlight), var(--shadow-card);
+  color: var(--text-primary);
+  text-align: left;
+  transition: transform var(--dur) var(--ease-spring), border-color var(--dur) var(--ease-out);
+}
+
+.day-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.day-hero-eyebrow {
+  color: var(--tint);
+}
+
+.day-hero-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+}
+
+.day-hero-name {
+  font-size: var(--text-2xl);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: var(--tracking-tight);
+}
+
+.day-hero-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-3);
+}
+
+.day-hero-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tint);
+  transform-origin: left;
+}
+
+.day-hero-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  min-height: 50px;
+  border-radius: var(--radius-button);
+  background-color: var(--tint);
+  background-image: linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 60%);
+  box-shadow: 0 8px 22px -10px var(--tint);
+  color: var(--bg);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.day-hero-cta svg {
+  fill: currentColor;
+}
+
+.day-hero.resume .day-hero-cta svg {
+  fill: none;
+}
+
+.day-list {
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface-1);
+  box-shadow: var(--highlight), var(--shadow-card);
+}
+
+.day-choice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-lg);
+  width: 100%;
+  min-height: 76px;
+  padding: var(--space-md) var(--space-lg);
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: var(--text-primary);
+  text-align: left;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.day-choice:last-child {
+  border-bottom: 0;
+}
+
+.day-choice:active {
+  background: color-mix(in srgb, var(--tint) 10%, transparent);
+}
+
+.day-choice:active .day-badge {
+  transform: scale(0.92);
+}
+
+.day-choice .day-badge {
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.day-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.day-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-md);
+}
+
+.day-name strong {
+  font-weight: 650;
+}
+
+.today-chip {
+  padding: 1px var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  color: var(--tint);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.day-go {
+  display: grid;
+  color: var(--text-tertiary);
+  transition: transform var(--dur) var(--ease-spring), color var(--dur-fast) var(--ease-out);
+}
+
+.day-choice:active .day-go {
+  color: var(--tint);
+  transform: translateX(2px);
+}
+
+@media (hover: hover) {
+  .day-choice:hover {
+    background: rgb(255 255 255 / 0.03);
+  }
+
+  .day-hero:hover {
+    border-color: color-mix(in srgb, var(--tint) 55%, transparent);
+  }
+}
+
+/* MARK: Active workout: bar and progress */
+
+.workout-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding-right: var(--space-md);
+  padding-left: var(--space-md);
+}
+
+.workout-close {
+  justify-self: start;
+  width: 40px;
+  height: 40px;
+  background: var(--surface-2);
+  color: var(--text-primary);
+}
+
+.workout-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.workout-clock {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 40px;
+  padding: var(--space-xs) var(--space-md);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.workout-content {
+  padding-bottom: var(--space-xl);
+}
+
+.progress-header {
+  margin: var(--space-xs) 0 var(--space-xl);
+}
+
+.progress-figures,
+.finisher-figures {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.progress-count {
+  display: flex;
+  align-items: baseline;
+  font-size: 52px;
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.progress-total {
+  color: var(--text-tertiary);
+  font-size: var(--text-2xl);
+  font-weight: 650;
+  letter-spacing: var(--tracking-tight);
+}
+
+.progress-side {
+  text-align: right;
+}
+
+.progress-bar {
+  height: 8px;
+  margin: var(--space-md) 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.progress-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tint, var(--recovery));
+  transform-origin: left;
+  transition: transform var(--dur-slow) var(--ease-spring), background-color var(--dur) var(--ease-out);
+}
+
+.progress-header.complete .progress-bar span {
+  background: var(--success);
+}
+
+.progress-last {
+  margin: var(--space-sm) 0 0;
+}
+
+/* MARK: Exercise cards */
+
+.lift-card {
+  padding: 0;
+  overflow: hidden;
+  transition: border-color var(--dur) var(--ease-out), background-color var(--dur) var(--ease-out);
+}
+
+.lift-card.expanded {
+  border-color: var(--hairline-strong);
+}
+
+.lift-card.is-done {
+  border-color: color-mix(in srgb, var(--success) 35%, transparent);
+  background: linear-gradient(180deg, var(--success-soft), transparent 70%), var(--surface-1);
+}
+
+.exercise-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-lg) var(--space-lg) var(--space-lg) var(--space-lg);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  transition: transform var(--dur) var(--ease-spring);
+}
+
+.exercise-header:active {
+  transform: scale(0.985);
+}
+
+.progress-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: var(--text-secondary);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+
+.progress-ring > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.lift-ring-track {
+  stroke: var(--surface-3);
+}
+
+.lift-ring-fill {
+  stroke: var(--success);
+  transition: stroke-dashoffset var(--dur-slow) var(--ease-out), stroke-opacity var(--dur) var(--ease-out);
+}
+
+.ring-check {
+  display: grid;
+  color: var(--success);
+  animation: lift-check-pop var(--dur-slow) var(--ease-spring) both;
+}
+
+.exercise-title {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.exercise-title > strong {
+  font-size: var(--text-md);
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.exercise-meta {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.rep-range {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.exercise-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  margin-top: var(--space-2xs);
+  font-size: var(--text-sm);
+  font-weight: 550;
+  line-height: 1.3;
+}
+
+.exercise-hint svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.tone-new {
+  color: var(--text-secondary);
+}
+
+.tone-up {
+  color: var(--success);
+}
+
+.tone-hold,
+.tone-down {
+  color: var(--warning);
+}
+
+.lift-card.is-done .exercise-hint {
+  color: var(--text-tertiary);
+}
+
+.exercise-chevron {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  transition: transform var(--dur-slow) var(--ease-spring), background-color var(--dur) var(--ease-out);
+}
+
+.exercise-chevron.open {
+  transform: rotate(180deg);
+}
+
+/* Expand and collapse: the body's row grows from 0fr to 1fr, so the height animates once per tap. */
+.exercise-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-slow) var(--ease-out);
+}
+
+.lift-card.expanded .exercise-collapse {
+  grid-template-rows: 1fr;
+}
+
+.exercise-body {
+  min-height: 0;
+  padding: 0 var(--space-lg);
+  overflow: hidden;
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity var(--dur) var(--ease-out), transform var(--dur-slow) var(--ease-spring),
+    padding var(--dur-slow) var(--ease-out);
+}
+
+.lift-card.expanded .exercise-body {
+  padding-bottom: var(--space-lg);
+  opacity: 1;
+  transform: none;
+}
+
+.exercise-notes {
+  margin: 0 0 var(--space-md);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--hairline);
+}
+
+.set-columns,
+.set-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.set-columns {
+  margin-bottom: var(--space-xs);
+  color: var(--text-tertiary);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: var(--tracking-caps);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.set-row {
+  position: relative;
+  margin: 0 calc(var(--space-xs) * -1) var(--space-xs);
+  padding: var(--space-xs);
+  border-radius: var(--radius-inner);
+  transition: background-color var(--dur) var(--ease-out);
+}
+
+.set-row.done {
+  background: var(--success-soft);
+}
+
+/* The set check: a big round target that pops when ticked. */
+.set-check {
+  display: grid;
+  width: 48px;
+  height: 52px;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--hairline-strong);
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-size: var(--text-md);
+  font-weight: 700;
+  transition:
+    transform var(--dur) var(--ease-spring),
+    background-color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out),
+    box-shadow var(--dur) var(--ease-out);
+}
+
+.set-check:active {
+  transform: scale(0.9);
+}
+
+.set-check.done {
+  border-color: transparent;
+  background: var(--success);
+  box-shadow: 0 6px 16px -8px var(--success);
+  color: var(--bg);
+  animation: set-pop var(--dur-slow) var(--ease-spring);
+}
+
+.set-check-icon {
+  display: grid;
+  animation: lift-check-pop var(--dur-slow) var(--ease-spring) both;
+}
+
+.set-check-icon svg {
+  stroke-width: 3;
+}
+
+/* Bigger, bolder steppers for sweaty thumbs. */
+.set-row .stepper {
+  height: 52px;
+  background: var(--surface-2);
+}
+
+.set-row .stepper button {
+  width: 40px;
+  height: 52px;
+  color: var(--text-secondary);
+  font-size: 22px;
+}
+
+.set-row .stepper input {
+  height: 52px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.set-row.done .stepper {
+  border-color: transparent;
+  background: transparent;
+}
+
+.set-row.done .stepper.dimmed {
+  opacity: 0.7;
+}
+
+.weight-cell {
+  position: relative;
+  min-width: 0;
+}
+
+.weight-cell.up .stepper {
+  border-color: color-mix(in srgb, var(--success) 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--success) 10%, transparent), transparent), var(--surface-2);
+}
+
+/* Progression hint: the weight went up from last time. */
+.weight-up {
+  position: absolute;
+  top: -7px;
+  right: var(--space-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--success);
+  color: var(--bg);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 15px;
+  animation: lift-check-pop var(--dur-slow) var(--ease-spring) both;
+}
+
+.weight-up svg {
+  stroke-width: 3;
+}
+
+.set-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: var(--space-sm);
+}
+
+.set-actions .chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-height: 36px;
+}
+
+.set-add {
+  color: var(--text-primary);
+}
+
+.rest-note {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+/* MARK: Footer: rest timer and Finish */
+
+.workout-footer {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-sm) var(--gutter) calc(var(--space-md) + env(safe-area-inset-bottom));
+}
+
+/* Content fades out beneath the footer instead of meeting a hard edge. */
+.workout-footer::before {
+  position: absolute;
+  inset: calc(var(--space-2xl) * -1) calc(50% - 50vw) 0;
+  z-index: -1;
+  background: linear-gradient(180deg, transparent, var(--bg) var(--space-2xl));
+  content: '';
+  pointer-events: none;
+}
+
+.button.finish {
+  min-height: 56px;
+  border-radius: var(--radius-inner);
+  background-color: var(--tint);
+  box-shadow: 0 10px 24px -12px var(--tint);
+  color: var(--bg);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.button.finish svg {
+  stroke-width: 2.6;
+}
+
+.button.finish.complete {
+  background-color: var(--success);
+  box-shadow: 0 10px 28px -10px var(--success);
+  animation: set-pop var(--dur-slow) var(--ease-spring);
+}
+
+.finish-count {
+  position: absolute;
+  right: var(--space-lg);
+  padding: 1px var(--space-sm);
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.16);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.rest-timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-sm) var(--space-sm) var(--space-sm) var(--space-sm);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: var(--glass);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: var(--shadow-float), var(--highlight);
+  animation: rest-in var(--dur-slow) var(--ease-spring) both;
+}
+
+.rest-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  color: var(--tint);
+  transition: color var(--dur) var(--ease-out);
+}
+
+.rest-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* The countdown updates four times a second; a matching linear transition makes it flow. */
+.rest-ring-fill {
+  stroke: var(--tint);
+  transition: stroke-dashoffset 250ms linear, stroke var(--dur) var(--ease-out);
+}
+
+.rest-timer.finished .rest-ring {
+  color: var(--success);
+  animation: lift-check-pop var(--dur-slow) var(--ease-spring);
+}
+
+.rest-timer.finished .rest-ring-fill {
+  stroke: var(--success);
+}
+
+.rest-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.rest-label {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rest-time {
+  font-size: var(--text-2xl);
+  font-weight: 750;
+  letter-spacing: var(--tracking-tight);
+}
+
+.rest-timer.finished .rest-label,
+.rest-timer.finished .rest-time {
+  color: var(--success);
+}
+
+.rest-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.rest-actions button {
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 var(--space-sm);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-button);
+  background: var(--surface-2);
+  color: var(--text-primary);
+  font-size: var(--text-base);
+  font-weight: 650;
+  transition: transform var(--dur) var(--ease-spring), background-color var(--dur-fast) var(--ease-out);
+}
+
+.rest-actions button:active {
+  background: var(--surface-3);
+  transform: scale(0.92);
+}
+
+.rest-actions .rest-skip {
+  display: grid;
+  place-items: center;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  color: var(--tint);
+}
+
+.rest-timer.finished .rest-skip {
+  background: var(--surface-2);
+  color: var(--text-secondary);
+}
+
+/* MARK: Success */
+
+.success-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: fade-in var(--dur) var(--ease-out) both;
+}
+
+.success-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-xs);
+  width: min(100%, 320px);
+  padding: var(--space-2xl) var(--space-xl) var(--space-xl);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius);
+  background: radial-gradient(100% 70% at 50% 0%, var(--success-soft), transparent 70%), var(--surface-1);
+  box-shadow: var(--shadow-float), var(--highlight);
+  text-align: center;
+  animation: overlay-in var(--dur-slow) var(--ease-spring) both;
+}
+
+.success-check {
+  display: grid;
+  width: 84px;
+  height: 84px;
+  margin-bottom: var(--space-md);
+  place-items: center;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 10px var(--success-soft), 0 14px 30px -12px var(--success);
+  color: var(--bg);
+  animation: set-pop var(--dur-slow) var(--ease-spring) 80ms both;
+}
+
+.success-check svg {
+  stroke-width: 3;
+  animation: lift-check-pop var(--dur-slow) var(--ease-spring) 200ms both;
+}
+
+.success-title {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  letter-spacing: var(--tracking-tight);
+}
+
+.success-stats {
+  display: flex;
+  gap: var(--space-2xl);
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--hairline);
+}
+
+.success-stats > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.success-stats strong {
+  font-size: var(--text-lg);
+  font-weight: 750;
+}
+
+/* MARK: Finisher */
+
+.finisher-screen {
+  --tint: var(--recovery);
+}
+
+.finisher-screen .bar-button.accent {
+  color: var(--tint);
+}
+
+.finisher-hero {
+  margin: var(--space-xs) 0 var(--space-xl);
+}
+
+.finisher-hero .eyebrow {
+  color: var(--tint);
+}
+
+.finisher-figures {
+  align-items: baseline;
+  margin-top: var(--space-xs);
+}
+
+.finisher-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-weight: 600;
+}
+
+.finisher-hero.complete .progress-bar span {
+  background: var(--success);
+}
+
+.finisher-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.finisher-row {
+  min-height: 64px;
+  margin-bottom: 0;
+  border-radius: var(--radius-inner);
+  box-shadow: var(--highlight);
+}
+
+.finisher-row .check-box svg {
+  stroke-width: 3;
+  animation: lift-check-pop var(--dur-slow) var(--ease-spring) both;
+}
+
+.finisher-row.checked {
+  border-color: color-mix(in srgb, var(--success) 25%, transparent);
+  background: linear-gradient(90deg, var(--success-soft), transparent 80%), var(--surface-1);
+}
+
+.finisher-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+  min-width: 0;
+}
+
+.finisher-name {
+  font-weight: 600;
+  transition: color var(--dur) var(--ease-out);
+}
+
+.check-row.finisher-row.checked > span:last-child {
+  text-decoration: none;
+}
+
+.finisher-row.checked .finisher-name {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+  text-decoration-color: var(--text-tertiary);
+}
+
+/* MARK: Motion */
+
+@keyframes lift-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes set-pop {
+  0% {
+    transform: scale(0.86);
+  }
+  45% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes rest-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+@media (hover: hover) {
+  .button.finish:hover:not(:disabled) {
+    background-color: var(--tint);
+  }
+
+  .button.finish.complete:hover:not(:disabled) {
+    background-color: var(--success);
+  }
+}

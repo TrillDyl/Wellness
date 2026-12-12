@@ -1,6 +1,7 @@
 /** Port of ExerciseSettingsView: one exercise's sets, rep range, weight step and rest. Saved immediately. */
 import { formatClock, formatWeight } from '../../domain/format'
-import { applySettings, defaultExercise, defaultRestSeconds, repRangeText, restSeconds, type Overrides } from '../../domain/program'
+import { applySettings, dayTypeInfo, defaultExercise, defaultRestSeconds, repRangeText, restSeconds, type Overrides } from '../../domain/program'
+import { Icon } from '../../icons'
 import { isEdited, resetExercise, setSetting, type SettingKey } from '../../domain/programEdit'
 
 interface Props {
@@ -28,26 +29,59 @@ export function ExerciseSettings({ exerciseId, overrides, onChange, onBack }: Pr
   const current = applySettings(overrides[exerciseId], base)
   const set = (key: SettingKey, value: number) => onChange(setSetting(overrides, base, key, value))
 
+  const info = dayTypeInfo[base.category]
+  const edited = isEdited(overrides, exerciseId)
+
   return (
-    <section class="screen">
+    <section class="screen exercise-screen" style={{ '--day': info.color }}>
       <header class="nav-row">
         <button type="button" class="back" onClick={onBack}>
           ‹ Program
         </button>
-        <strong class="ellipsis">{current.name}</strong>
+        <strong class="ellipsis exercise-nav-title">{current.name}</strong>
         <span class="bar-button" />
       </header>
 
-      <div class="card">
-        <div class="row">
-          <span>Exercise</span>
-          <span class="muted">{current.name}</span>
-        </div>
+      <div class="card exercise-hero">
+        <span class="exercise-day">
+          <span class="schedule-dot" style={{ background: info.color }} />
+          {info.name} day
+          {edited && (
+            <span class="edited-mark">
+              <Icon name="pencil" size={11} />
+              Edited
+            </span>
+          )}
+        </span>
+        <h2 class="exercise-name">
+          <span class="sr-only">Exercise: </span>
+          {current.name}
+        </h2>
         <p class="muted small settings-notes">{current.notes}</p>
+        <div class="exercise-summary" aria-hidden="true">
+          <span>
+            <span class="number exercise-big">{current.defaultSets}</span>
+            <span class="exercise-unit">sets</span>
+          </span>
+          <span>
+            <span class="number exercise-big">
+              {current.repRangeMin}–{current.repRangeMax}
+            </span>
+            <span class="exercise-unit">reps</span>
+          </span>
+          <span>
+            <span class="number exercise-big">+{formatWeight(current.weightIncrement)}</span>
+            <span class="exercise-unit">lb</span>
+          </span>
+          <span>
+            <span class="number exercise-big">{formatClock(restSeconds(current))}</span>
+            <span class="exercise-unit">rest</span>
+          </span>
+        </div>
       </div>
 
-      <h2 class="section-header">VOLUME</h2>
-      <div class="card list-card">
+      <h2 class="section-header">Volume</h2>
+      <div class="card list-card stepper-card">
         <FormStepper label="Sets" value={current.defaultSets} min={1} max={6} step={1} onChange={(v) => set('sets', v)} />
         <FormStepper label="Rep range low" value={current.repRangeMin} min={1} max={20} step={1} onChange={(v) => set('repMin', v)} />
         <FormStepper
@@ -63,8 +97,8 @@ export function ExerciseSettings({ exerciseId, overrides, onChange, onBack }: Pr
         Hit the high end on a set and that set goes up in weight next time. Default: {repRangeText(base)}.
       </p>
 
-      <h2 class="section-header">PROGRESSION</h2>
-      <div class="card list-card">
+      <h2 class="section-header">Progression</h2>
+      <div class="card list-card stepper-card">
         <FormStepper
           label="Weight step"
           value={current.weightIncrement}
@@ -79,7 +113,8 @@ export function ExerciseSettings({ exerciseId, overrides, onChange, onBack }: Pr
         Match the smallest jump your machine or plates allow. Default: {formatWeight(base.weightIncrement)} lb.
       </p>
 
-      <div class="card list-card">
+      <h2 class="section-header">Rest</h2>
+      <div class="card list-card stepper-card">
         <FormStepper
           label="Rest"
           value={restSeconds(current)}
@@ -94,8 +129,9 @@ export function ExerciseSettings({ exerciseId, overrides, onChange, onBack }: Pr
         Starts automatically when you check off a set. Default: {formatClock(defaultRestSeconds(base))}.
       </p>
 
-      {isEdited(overrides, exerciseId) && (
-        <button type="button" class="card plain reset-row" onClick={() => onChange(resetExercise(overrides, exerciseId))}>
+      {edited && (
+        <button type="button" class="button full destructive reset-row" onClick={() => onChange(resetExercise(overrides, exerciseId))}>
+          <Icon name="repeat" size={18} />
           Reset to Default
         </button>
       )}
@@ -113,22 +149,24 @@ interface StepperProps {
   onChange: (value: number) => void
 }
 
-/** A form row like SwiftUI's Stepper: label and value, then − and +. */
+/** A form row: label, then − value +, with round buttons and a big tabular value. */
 function FormStepper({ label, value, display, min, max, step, onChange }: StepperProps) {
   const shown = display ?? String(value)
   const move = (delta: number) => onChange(Math.min(max, Math.max(min, Math.round((value + delta) * 10) / 10)))
   return (
-    <div class="row list-row form-stepper">
-      <span class="grow">{label}</span>
-      <span class="number muted" aria-live="polite">
-        {shown}
-      </span>
-      <span class="form-stepper-buttons">
-        <button type="button" aria-label={`Decrease ${label}, now ${shown}`} disabled={value <= min} onClick={() => move(-step)}>
-          −
+    <div class="list-row form-stepper">
+      <span class="grow form-stepper-label">{label}</span>
+      <span class="form-stepper-control">
+        <button type="button" class="form-stepper-button" aria-label={`Decrease ${label}, now ${shown}`} disabled={value <= min} onClick={() => move(-step)}>
+          <Icon name="minus" size={18} />
         </button>
-        <button type="button" aria-label={`Increase ${label}, now ${shown}`} disabled={value >= max} onClick={() => move(step)}>
-          +
+        <span class="number form-stepper-value" aria-live="polite">
+          <span key={shown} class="form-stepper-tick">
+            {shown}
+          </span>
+        </span>
+        <button type="button" class="form-stepper-button" aria-label={`Increase ${label}, now ${shown}`} disabled={value >= max} onClick={() => move(step)}>
+          <Icon name="plus" size={18} />
         </button>
       </span>
     </div>

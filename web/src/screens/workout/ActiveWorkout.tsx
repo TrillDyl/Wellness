@@ -9,6 +9,7 @@ import type { WorkoutSession } from '../../domain/models'
 import { dayTypeInfo, exercisesFor, restSeconds, type DayType } from '../../domain/program'
 import { buildSession, freshStates, isComplete, recommendations, restoreStates, setTotals } from '../../domain/workout'
 import { loadDraft, saveDraft, type ExerciseState } from '../../domain/workoutDraft'
+import { Icon } from '../../icons'
 import { unlockAudio } from './chime'
 import { ExerciseCard } from './ExerciseCard'
 import { RestTimer } from './RestTimer'
@@ -113,37 +114,53 @@ export function ActiveWorkout({ dayType, sessions, onSaved, onClose }: Props) {
     { label: 'Save All Entered Sets', onSelect: () => void finish(false) },
   ]
 
+  const elapsed = formatClock((now - startedAt.getTime()) / 1000)
+  const allDone = done === total && total > 0
+  const fraction = total ? done / total : 0
+  const exercisesDone = states.filter(isComplete).length
+
   return (
-    <div class="overlay-screen" role="dialog" aria-modal="true" aria-label={`${info.name} workout`}>
-      <header class="overlay-bar">
-        <button type="button" class="bar-button" aria-label="Close" onClick={() => (hasUnsavedWork ? setSheet('leave') : close(true))}>
-          ✕
+    <div class="overlay-screen workout-screen" role="dialog" aria-modal="true" aria-label={`${info.name} workout`} style={{ '--tint': info.color }}>
+      <header class="overlay-bar workout-bar">
+        <button type="button" class="icon-button workout-close" aria-label="Close" onClick={() => (hasUnsavedWork ? setSheet('leave') : close(true))}>
+          <Icon name="close" size={20} />
         </button>
-        <strong style={{ color: info.color }}>{info.name}</strong>
-        <span class="bar-button" />
+        <strong class="workout-title">
+          <span class="day-dot" aria-hidden="true" />
+          {info.name}
+        </strong>
+        <span class="workout-clock" aria-label={`${elapsed} elapsed`}>
+          <Icon name="clock" size={14} />
+          <span class="number">{elapsed}</span>
+        </span>
       </header>
 
-      <div class="overlay-content">
-        <div class="progress-header">
-          <div>
-            <div class="number hero">
-              {done}/{total}
+      <div class="overlay-content workout-content">
+        <section class={`progress-header${allDone ? ' complete' : ''}`} aria-label="Progress">
+          <div class="progress-figures">
+            <div>
+              <div class="progress-count number">
+                <span>{done}</span>
+                <span class="progress-total">/{total}</span>
+              </div>
+              <div class="muted small">sets done</div>
             </div>
-            <div class="muted small">sets done</div>
+            <div class="progress-side">
+              <div class="number metric-small">
+                {exercisesDone}/{exercises.length}
+              </div>
+              <div class="tertiary small">exercises</div>
+            </div>
           </div>
-          <div style={{ textAlign: 'right' }}>
-            <div class="number metric">{formatClock((now - startedAt.getTime()) / 1000)}</div>
-            <div class="muted small">elapsed</div>
+          <div class="progress-bar" aria-hidden="true">
+            <span style={{ transform: `scaleX(${fraction})` }} />
           </div>
-        </div>
-        <div class="progress-bar" aria-hidden="true">
-          <span style={{ width: `${total ? (done / total) * 100 : 0}%`, background: info.color }} />
-        </div>
-        {lastSession && (
-          <p class="tertiary small">
-            Last {info.name.toLowerCase()} session {relativeTime(lastSession.date)}
-          </p>
-        )}
+          {lastSession && (
+            <p class="progress-last tertiary small">
+              Last {info.name.toLowerCase()} session {relativeTime(lastSession.date)}
+            </p>
+          )}
+        </section>
 
         {exercises.map((exercise, index) => (
           <ExerciseCard
@@ -159,16 +176,21 @@ export function ActiveWorkout({ dayType, sessions, onSaved, onClose }: Props) {
         ))}
       </div>
 
-      <footer class="workout-footer">
+      <footer class={`workout-footer${restEnd ? ' resting' : ''}`}>
         {restEnd && <RestTimer endDate={restEnd} totalSeconds={restTotal} tint={info.color} onChange={setRestEnd} />}
         <button
           type="button"
-          class="button prominent finish"
-          style={{ background: done === total && total > 0 ? 'var(--success)' : info.color }}
+          class={`button prominent full finish${allDone ? ' complete' : ''}`}
           disabled={saving}
           onClick={() => (done === total ? void finish(true) : setSheet('finish'))}
         >
+          <Icon name="check" size={20} />
           Finish Workout
+          {!allDone && (
+            <span class="finish-count number" aria-hidden="true">
+              {done}/{total}
+            </span>
+          )}
         </button>
       </footer>
 
@@ -199,9 +221,23 @@ export function ActiveWorkout({ dayType, sessions, onSaved, onClose }: Props) {
 
       {success && (
         <div class="success-overlay" role="status">
-          <div class="success-check">✓</div>
-          <strong>Workout Complete!</strong>
-          <span class="muted">{info.name}</span>
+          <div class="success-card">
+            <div class="success-check">
+              <Icon name="check" size={44} />
+            </div>
+            <strong class="success-title">Workout Complete!</strong>
+            <span class="muted">{info.name}</span>
+            <span class="success-stats">
+              <span>
+                <strong class="number">{done}</strong>
+                <span class="tertiary small">sets checked</span>
+              </span>
+              <span>
+                <strong class="number">{elapsed}</strong>
+                <span class="tertiary small">time</span>
+              </span>
+            </span>
+          </div>
         </div>
       )}
     </div>

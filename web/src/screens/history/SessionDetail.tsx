@@ -10,6 +10,7 @@ import { bestEstimatedMax, personalRecords, setCount, volume } from '../../domai
 import { sortedSets, type ExerciseLog, type WorkoutSession } from '../../domain/models'
 import { asDayType, dayTypeInfo, exerciseById } from '../../domain/program'
 import { addSet, deleteSet, updateSet } from '../../domain/sessionEdit'
+import { Icon } from '../../icons'
 
 interface Props {
   session: WorkoutSession
@@ -22,15 +23,27 @@ interface Props {
 export function SessionDetail({ session, history, onBack, backLabel = 'History' }: Props) {
   const [editing, setEditing] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  // Sets playing their exit animation; they're removed from the session when it ends.
+  const [leaving, setLeaving] = useState<Set<string>>(() => new Set())
   const day = asDayType(session.dayType)
+  const { name, color } = dayTypeInfo[day]
   const records = personalRecords(session, history)
   const sets = setCount(session)
   const save = (next: WorkoutSession) => void updateSession(db(), next)
 
-  const removeSet = (log: ExerciseLog, setId: string) => {
+  const removeSet = (setId: string) => {
     // Removing the workout's only remaining set would empty the session, so ask first.
-    if (sets === 1) setConfirmDelete(true)
-    else save(deleteSet(session, log.id, setId))
+    if (sets - leaving.size <= 1) setConfirmDelete(true)
+    else setLeaving((prev) => new Set(prev).add(setId))
+  }
+
+  const finishRemoving = (log: ExerciseLog, setId: string) => {
+    setLeaving((prev) => {
+      const next = new Set(prev)
+      next.delete(setId)
+      return next
+    })
+    save(deleteSet(session, log.id, setId))
   }
 
   const removeWorkout = async () => {
@@ -40,32 +53,41 @@ export function SessionDetail({ session, history, onBack, backLabel = 'History' 
   }
 
   return (
-    <section class="screen">
+    <section class="screen session-detail">
       <header class="nav-row">
         <button type="button" class="back" onClick={onBack}>
-          ‹ {backLabel}
+          <Icon name="chevron-left" size={20} />
+          {backLabel}
         </button>
-        <strong>{session.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</strong>
-        <button type="button" class="back" style={{ fontWeight: editing ? 700 : 400 }} onClick={() => setEditing(!editing)}>
+        <strong class="nav-title">{session.date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</strong>
+        <button type="button" class={`chip-button edit-toggle${editing ? ' on' : ''}`} aria-pressed={editing} onClick={() => setEditing(!editing)}>
           {editing ? 'Done' : 'Edit'}
         </button>
       </header>
 
-      <div class="detail-header">
-        <DayBadge dayType={day} size={56} />
-        <div>
-          <div class="hero">{dayTypeInfo[day].name}</div>
-          <div class="muted small">
-            {session.date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+      <div class="card detail-hero" style={{ '--day': color }}>
+        <div class="detail-header">
+          <DayBadge dayType={day} size={56} />
+          <div class="grow">
+            <div class="hero">{name}</div>
+            <div class="muted small">
+              {session.date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
+            </div>
           </div>
+        </div>
+        <div class="tiles">
+          <Tile title="Volume" value={formatVolume(volume(session))} unit="lb" />
+          <Tile title="Sets" value={String(sets)} />
+          <Tile title="PRs" value={String(records.size)} gold={records.size > 0} />
         </div>
       </div>
 
-      <div class="tiles">
-        <Tile title="Volume" value={formatVolume(volume(session))} unit="lb" />
-        <Tile title="Sets" value={String(sets)} />
-        <Tile title="PRs" value={String(records.size)} tint={records.size > 0 ? 'var(--warning)' : undefined} />
-      </div>
+      {editing && (
+        <p class="edit-hint small muted">
+          <Icon name="pencil" size={14} />
+          Changes save as you go.
+        </p>
+      )}
 
       {[...session.exercises]
         .sort((a, b) => a.order - b.order)
@@ -74,51 +96,92 @@ export function SessionDetail({ session, history, onBack, backLabel = 'History' 
           const isPR = records.has(log.exerciseId)
           const best = bestEstimatedMax(log)
           return (
-            <div class={`card${isPR ? ' pr-card' : ''}`} key={log.id}>
-              <div class="row card-heading">
-                <strong>{exercise?.name ?? log.exerciseId}</strong>
-                {isPR && <span class="pr-label">🏆 PR</span>}
+            <div class={`card exercise-card${isPR ? ' pr-card' : ''}`} key={log.id}>
+              <div class="exercise-head">
+                <h2 class="card-title">{exercise?.name ?? log.exerciseId}</h2>
+                {isPR && (
+                  <span class="pr-label">
+                    <Icon name="trophy" size={14} />
+                    PR
+                  </span>
+                )}
               </div>
-              {sortedSets(log).map((set) =>
-                editing ? (
-                  <div class="edit-set" key={set.id}>
-                    <button type="button" class="remove-set" aria-label={`Delete set ${set.setNumber}`} onClick={() => removeSet(log, set.id)}>
-                      −
-                    </button>
-                    <Stepper
-                      value={set.weight}
-                      step={exercise?.weightIncrement ?? 5}
-                      name={`Set ${set.setNumber} weight`}
-                      onChange={(weight) => save(updateSet(session, log.id, set.id, { weight }))}
-                    />
-                    <Stepper
-                      value={set.reps}
-                      step={1}
-                      min={1}
-                      integer
-                      name={`Set ${set.setNumber} reps`}
-                      onChange={(reps) => save(updateSet(session, log.id, set.id, { reps }))}
-                    />
+              <div class="set-list">
+                {editing && (
+                  <div class="edit-columns eyebrow" aria-hidden="true">
+                    <span>Weight · lb</span>
+                    <span>Reps</span>
                   </div>
-                ) : (
-                  <div class="set-line number" key={set.id}>
-                    <span class="tertiary">{set.setNumber}</span>
-                    {formatWeight(set.weight)} lb × {set.reps}
-                  </div>
-                ),
-              )}
+                )}
+                {sortedSets(log).map((set) =>
+                  editing ? (
+                    <div
+                      class={`edit-set${leaving.has(set.id) ? ' leaving' : ''}`}
+                      key={set.id}
+                      onAnimationEnd={(e) => e.animationName === 'set-out' && finishRemoving(log, set.id)}
+                    >
+                      <button
+                        type="button"
+                        class="remove-set"
+                        aria-label={`Delete set ${set.setNumber}`}
+                        disabled={leaving.has(set.id)}
+                        onClick={() => removeSet(set.id)}
+                      >
+                        <Icon name="minus" size={16} />
+                      </button>
+                      <Stepper
+                        value={set.weight}
+                        step={exercise?.weightIncrement ?? 5}
+                        name={`Set ${set.setNumber} weight`}
+                        onChange={(weight) => save(updateSet(session, log.id, set.id, { weight }))}
+                      />
+                      <Stepper
+                        value={set.reps}
+                        step={1}
+                        min={1}
+                        integer
+                        name={`Set ${set.setNumber} reps`}
+                        onChange={(reps) => save(updateSet(session, log.id, set.id, { reps }))}
+                      />
+                    </div>
+                  ) : (
+                    <div class="set-line" key={set.id}>
+                      <span class="set-number number">{set.setNumber}</span>
+                      <span class="set-weight number">
+                        {formatWeight(set.weight)}
+                        <span class="hist-unit"> lb</span>
+                      </span>
+                      <span class="set-times">×</span>
+                      <span class="set-reps number">
+                        {set.reps}
+                        <span class="hist-unit"> {set.reps === 1 ? 'rep' : 'reps'}</span>
+                      </span>
+                    </div>
+                  ),
+                )}
+              </div>
               {editing && (
-                <button type="button" class="chip-button" onClick={() => save(addSet(session, log.id))}>
-                  + Add Set
+                <button type="button" class="add-set pressable" onClick={() => save(addSet(session, log.id))}>
+                  <Icon name="plus" size={16} />
+                  Add Set
                 </button>
               )}
-              {!editing && best > 0 && <div class="muted small">Best est. 1RM {formatWeight(best)} lb</div>}
+              {!editing && best > 0 && (
+                <div class="exercise-foot">
+                  <span class="small tertiary">Best est. 1RM</span>
+                  <span class="number exercise-best">
+                    {formatWeight(best)}
+                    <span class="hist-unit"> lb</span>
+                  </span>
+                </div>
+              )}
             </div>
           )
         })}
 
       {editing && (
-        <button type="button" class="button full destructive" onClick={() => setConfirmDelete(true)}>
+        <button type="button" class="button full destructive delete-workout" onClick={() => setConfirmDelete(true)}>
+          <Icon name="trash" size={18} />
           Delete Workout
         </button>
       )}
@@ -135,15 +198,14 @@ export function SessionDetail({ session, history, onBack, backLabel = 'History' 
   )
 }
 
-function Tile({ title, value, unit, tint }: { title: string; value: string; unit?: string; tint?: string }) {
+function Tile({ title, value, unit, gold = false }: { title: string; value: string; unit?: string; gold?: boolean }) {
   return (
-    <div class="card tile">
-      <span class="muted small">{title}</span>
-      <span>
-        <span class="metric number" style={{ color: tint }}>
-          {value}
-        </span>
-        {unit && <span class="small tertiary"> {unit}</span>}
+    <div class={`tile${gold ? ' gold' : ''}`}>
+      <span class="eyebrow">{title}</span>
+      <span class="tile-value">
+        {gold && <Icon name="trophy" size={16} />}
+        <span class="metric number">{value}</span>
+        {unit && <span class="hist-unit"> {unit}</span>}
       </span>
     </div>
   )

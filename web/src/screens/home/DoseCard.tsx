@@ -8,7 +8,14 @@ import { doseDetail, doseHeadline, doseHistory, doseProgress, doseTint, newestDo
 import type { MedicationDose } from '../../domain/models'
 import { Icon } from '../../icons'
 
-const RING = 2 * Math.PI * 25
+const R = 30
+const RING = 2 * Math.PI * R
+
+/** "4 days" → a big 4 and a quiet "days"; anything else stays words. */
+function splitHeadline(text: string): { value?: string; unit: string } {
+  const m = /^(\d+) (.+)$/.exec(text)
+  return m ? { value: m[1], unit: m[2] } : { unit: text }
+}
 
 export function DoseCard({ doses }: { doses: MedicationDose[] }) {
   const [showHistory, setShowHistory] = useState(false)
@@ -17,39 +24,43 @@ export function DoseCard({ doses }: { doses: MedicationDose[] }) {
   const tint = doseTint(status)
   const progress = doseProgress(status)
   const takenToday = last !== undefined && isSameDay(last, new Date())
+  const urgent = !takenToday && (status.kind === 'dueToday' || status.kind === 'overdue')
+  const headline = splitHeadline(doseHeadline(status))
+  const buttonTint = takenToday ? 'var(--success)' : tint
 
   return (
-    <div class="card">
-      <div class="row card-heading">
-        <strong class="label-icon">
-          <Icon name="syringe" size={18} />
+    <div class="card dose-card" style={{ '--dose': tint }}>
+      <div class="dose-top">
+        <span class="eyebrow label-icon">
+          <Icon name="syringe" size={14} />
           {DOSE_NAME}
-        </strong>
-        <button type="button" class="text-button muted" onClick={() => setShowHistory(true)}>
+        </span>
+        <button type="button" class="chip-button" onClick={() => setShowHistory(true)}>
           History
         </button>
       </div>
 
       <div class="dose-body">
-        <div class="dose-ring" style={{ color: tint }} aria-hidden="true">
-          <svg viewBox="0 0 56 56">
-            <circle class="ring-track" cx="28" cy="28" r="25" />
+        <div class="dose-ring" aria-hidden="true">
+          <svg viewBox="0 0 72 72">
+            <circle class="ring-track" cx="36" cy="36" r={R} />
             <circle
-              cx="28"
-              cy="28"
-              r="25"
-              stroke="currentColor"
+              class="ring-fill"
+              cx="36"
+              cy="36"
+              r={R}
               stroke-dasharray={RING}
               stroke-dashoffset={RING * (1 - progress)}
               stroke-opacity={progress > 0 ? 1 : 0}
-              transform="rotate(-90 28 28)"
+              transform="rotate(-90 36 36)"
             />
           </svg>
-          <Icon name="syringe" size={22} />
+          <Icon name={takenToday ? 'check' : 'syringe'} size={22} />
         </div>
-        <div>
-          <div class="metric" style={{ color: tint }}>
-            {doseHeadline(status)}
+        <div class="grow">
+          <div class="dose-headline">
+            {headline.value !== undefined && <span class="dose-value number">{headline.value}</span>}
+            <span class={headline.value !== undefined ? 'dose-unit' : 'dose-words'}>{headline.unit}</span>
           </div>
           <div class="muted small">{doseDetail(status, last)}</div>
         </div>
@@ -57,13 +68,13 @@ export function DoseCard({ doses }: { doses: MedicationDose[] }) {
 
       <button
         type="button"
-        class="button prominent full"
-        style={{ background: takenToday ? 'var(--success)' : status.kind === 'notStarted' ? 'var(--card-lighter)' : tint }}
+        class={`button full dose-action${urgent ? ' urgent' : ''}`}
+        style={{ '--dose-button': status.kind === 'notStarted' && !takenToday ? 'var(--accent)' : buttonTint }}
         disabled={takenToday}
         onClick={() => void logDose(db())}
       >
         <Icon name={takenToday ? 'check' : 'syringe'} size={18} />
-        {takenToday ? 'Taken Today' : 'Mark Taken'}
+        {takenToday ? 'Taken today' : 'Mark taken'}
       </button>
 
       {showHistory && <DoseHistory doses={doses} onClose={() => setShowHistory(false)} />}
@@ -98,34 +109,41 @@ function DoseHistory({ doses, onClose }: { doses: MedicationDose[]; onClose: () 
         </button>
       </header>
       <div class="overlay-content">
-        <h2 class="section-header">LOG A PAST DOSE</h2>
-        <div class="card">
-          <label class="row">
+        <h2 class="section-header">Log a past dose</h2>
+        <div class="card dose-log">
+          <label class="row dose-log-row">
             <span>Date taken</span>
             <input type="date" class="date-input" value={day} max={inputDate(new Date())} onInput={(e) => setDay(e.currentTarget.value)} />
           </label>
           <button type="button" class="button full" disabled={alreadyLogged} onClick={() => picked && void logDose(db(), picked)}>
-            Log Dose
+            <Icon name="plus" size={18} />
+            {alreadyLogged && picked ? 'Already logged' : 'Log dose'}
           </button>
         </div>
         <p class="muted small section-footer">The next dose is due {DOSE_INTERVAL_DAYS} days after your most recent one.</p>
 
-        <h2 class="section-header">HISTORY</h2>
-        <div class="card list-card">
-          {rows.length === 0 && <div class="muted">No doses logged yet.</div>}
+        <h2 class="section-header">History</h2>
+        <div class="card dose-history">
+          {rows.length === 0 && (
+            <div class="empty">
+              <Icon name="syringe" size={22} />
+              <span class="muted">No doses logged yet.</span>
+            </div>
+          )}
           {rows.map(({ dose, gap, late }) => (
-            <div class="row list-row" key={dose.id}>
-              <span>{dose.date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</span>
-              <span class="row-trailing">
+            <div class="dose-history-row" key={dose.id}>
+              <span class={`dose-history-dot${late ? ' late' : ''}`} aria-hidden="true" />
+              <div class="grow">
+                <div>{dose.date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</div>
                 {gap !== undefined && (
-                  <span class="small" style={{ color: late ? 'var(--warning)' : 'var(--text-secondary)' }}>
-                    {gap} day{gap === 1 ? '' : 's'} after last
-                  </span>
+                  <div class={`small ${late ? 'warning-text' : 'muted'}`}>
+                    <span class="number">{gap}</span> day{gap === 1 ? '' : 's'} after last{late ? ' · late' : ''}
+                  </div>
                 )}
-                <button type="button" class="text-button destructive small" aria-label="Delete dose" onClick={() => remove(dose)}>
-                  Delete
-                </button>
-              </span>
+              </div>
+              <button type="button" class="icon-button dose-delete" aria-label="Delete dose" onClick={() => remove(dose)}>
+                <Icon name="trash" size={18} />
+              </button>
             </div>
           ))}
         </div>

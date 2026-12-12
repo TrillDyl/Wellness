@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'preact/hooks'
+import { useCallback, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import { Icon, type IconName } from './icons'
 import type { DayType } from './domain/program'
 import { DaySheet, OpenDay } from './screens/diary/DaySheet'
@@ -19,14 +19,36 @@ const tabs: { id: Tab; label: string; icon: IconName }[] = [
 ]
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('home')
+  // `?tab=stats` opens a tab directly (handy for links and screenshots).
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = new URLSearchParams(location.search).get('tab')
+    return tabs.some((t) => t.id === asked) ? (asked as Tab) : 'home'
+  })
   const [requestedDay, setRequestedDay] = useState<DayType>()
   const [openDay, setOpenDay] = useState<Date>()
   const closeDay = useCallback(() => setOpenDay(undefined), [])
 
+  // Each tab keeps its own scroll position, like a native tab bar.
+  const scrolls = useRef<Partial<Record<Tab, number>>>({})
+  const pendingScroll = useRef<number | undefined>(undefined)
+  const goTo = (next: Tab) => {
+    if (next === tab) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    scrolls.current[tab] = window.scrollY
+    pendingScroll.current = scrolls.current[next] ?? 0
+    setTab(next)
+  }
+  useLayoutEffect(() => {
+    if (pendingScroll.current === undefined) return
+    window.scrollTo(0, pendingScroll.current)
+    pendingScroll.current = undefined
+  }, [tab])
+
   const startWorkout = (day: DayType) => {
     setRequestedDay(day)
-    setTab('workout')
+    goTo('workout')
   }
 
   const screen = () => {
@@ -46,10 +68,15 @@ export function App() {
 
   return (
     <OpenDay.Provider value={setOpenDay}>
-      <main>{screen()}</main>
-      <nav class="tabbar" aria-label="Sections">
+      <main key={tab}>{screen()}</main>
+      <nav
+        class="tabbar"
+        aria-label="Sections"
+        style={{ '--tab-count': tabs.length, '--tab-index': tabs.findIndex((t) => t.id === tab) }}
+      >
+        <span class="tab-indicator" aria-hidden="true" />
         {tabs.map((t) => (
-          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => setTab(t.id)}>
+          <button key={t.id} type="button" aria-current={tab === t.id ? 'page' : undefined} onClick={() => goTo(t.id)}>
             <Icon name={t.icon} />
             {t.label}
           </button>

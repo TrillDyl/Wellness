@@ -1,7 +1,7 @@
 /**
- * A one-series time chart in plain SVG, standing in for Swift Charts: a 2px monotone line,
- * optional area wash, ringed markers, hairline grid with round y ticks on the right, and a
- * crosshair that snaps to the nearest point. A hidden table carries the same numbers for
+ * A one-series time chart in plain SVG, standing in for Swift Charts: a 2px monotone line that
+ * draws in on mount, optional area wash, ringed markers, hairline grid with round y ticks on the
+ * right, and a crosshair that snaps to the nearest point. A hidden table carries the same numbers for
  * screen readers.
  */
 import { useEffect, useRef, useState } from 'preact/hooks'
@@ -140,7 +140,13 @@ export function LineChart({ points, color, height, label, area = false, domain, 
   const activePoint = active !== undefined ? points[active] : undefined
   // Beside the crosshair, on whichever side has more room, inside the plot.
   const tipOnLeft = active !== undefined && xs[active] > PAD.left + plotW / 2
-  const tipStyle = active === undefined ? {} : tipOnLeft ? { right: `${width - xs[active] + 10}px` } : { left: `${xs[active] + 10}px` }
+  const tipStyle = active === undefined ? {} : tipOnLeft ? { right: `${width - xs[active] + 14}px` } : { left: `${xs[active] + 14}px` }
+
+  // A new series (another exercise picked) re-keys the drawing so its line draws in again.
+  const seriesKey = `${points.length}-${t0}-${points[0].value}`
+  const lastIndex = points.length - 1
+  // Long series get smaller dots, so the line still reads as a line.
+  const dot = points.length > 20 ? 3 : 3.5
 
   return (
     <div class="line-chart" ref={wrap} style={{ height: `${height}px` }}>
@@ -158,18 +164,20 @@ export function LineChart({ points, color, height, label, area = false, domain, 
       >
         <defs>
           <linearGradient id={washId} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0" stop-color={color} stop-opacity="0.25" />
+            <stop offset="0" stop-color={color} stop-opacity="0.28" />
+            <stop offset="0.6" stop-color={color} stop-opacity="0.07" />
             <stop offset="1" stop-color={color} stop-opacity="0" />
           </linearGradient>
         </defs>
         {yTicks.map((v) => (
           <g key={v}>
             <line class="chart-grid" x1={PAD.left} x2={PAD.left + plotW} y1={y(v)} y2={y(v)} />
-            <text class="chart-axis" x={width - PAD.right + 6} y={y(v)} dy="0.32em">
+            <text class="chart-axis" x={width - PAD.right + 8} y={y(v)} dy="0.32em">
               {formatValue(v)}
             </text>
           </g>
         ))}
+        <line class="chart-baseline" x1={PAD.left} x2={PAD.left + plotW} y1={bottom} y2={bottom} />
         {xTicks.map((d, i) => (
           <text
             key={d.getTime()}
@@ -181,33 +189,54 @@ export function LineChart({ points, color, height, label, area = false, domain, 
             {shortDate(d)}
           </text>
         ))}
-        {area && points.length > 1 && <path d={`${line} L${xs[xs.length - 1]},${bottom} L${xs[0]},${bottom} Z`} fill={`url(#${washId})`} />}
-        {activePoint && <line class="chart-crosshair" x1={xs[active!]} x2={xs[active!]} y1={PAD.top} y2={bottom} />}
-        <path d={line} fill="none" stroke={color} stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        {points.map((p, i) => {
-          const big = i === active
-          if (p.emphasis) {
-            const s = big ? 7 : 5.5
-            return (
-              <path
-                key={i}
-                d={`M${xs[i]},${ys[i] - s} L${xs[i] + s},${ys[i]} L${xs[i]},${ys[i] + s} L${xs[i] - s},${ys[i]} Z`}
-                fill={color}
-                stroke="var(--card)"
-                stroke-width="2"
-              />
-            )
-          }
-          return (
-            <g key={i}>
-              {p.ring && <circle cx={xs[i]} cy={ys[i]} r="8" fill="none" stroke="var(--text-primary)" stroke-width="2" />}
-              <circle cx={xs[i]} cy={ys[i]} r={big ? 5.5 : 4} fill={color} stroke="var(--card)" stroke-width="2" />
-            </g>
-          )
-        })}
+        <g class="chart-series" key={seriesKey}>
+          {area && points.length > 1 && (
+            <path class="chart-wash" d={`${line} L${xs[lastIndex]},${bottom} L${xs[0]},${bottom} Z`} fill={`url(#${washId})`} />
+          )}
+          {activePoint && <line class="chart-crosshair" x1={xs[active!]} x2={xs[active!]} y1={PAD.top - 4} y2={bottom} />}
+          <path
+            class="chart-line"
+            d={line}
+            pathLength={1}
+            fill="none"
+            stroke={color}
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          {activePoint && (
+            <circle class="chart-halo" cx={xs[active!]} cy={ys[active!]} r="11" fill={color} key={`halo-${active}`} />
+          )}
+          <g class="chart-marks">
+            {points.map((p, i) => {
+              const big = i === active
+              const cls = `chart-mark${big ? ' active' : ''}`
+              if (p.emphasis) {
+                const s = 5.5
+                return (
+                  <path
+                    key={i}
+                    class={cls}
+                    d={`M${xs[i]},${ys[i] - s} L${xs[i] + s},${ys[i]} L${xs[i]},${ys[i] + s} L${xs[i] - s},${ys[i]} Z`}
+                    fill={color}
+                    stroke="var(--surface-1)"
+                    stroke-width="2"
+                    stroke-linejoin="round"
+                  />
+                )
+              }
+              return (
+                <g key={i}>
+                  {p.ring && <circle class="chart-ring" cx={xs[i]} cy={ys[i]} r="7.5" fill="none" stroke="var(--text-primary)" stroke-width="1.5" />}
+                  <circle class={cls} cx={xs[i]} cy={ys[i]} r={i === lastIndex ? dot + 1 : dot} fill={color} stroke="var(--surface-1)" stroke-width="2" />
+                </g>
+              )
+            })}
+          </g>
+        </g>
       </svg>
       {activePoint && tooltip && (
-        <div class="chart-tip" style={{ ...tipStyle, top: `${PAD.top}px` }}>
+        <div class="chart-tip" key={active} style={{ ...tipStyle, top: `${PAD.top}px` }}>
           {describe(activePoint).map((line, i) => (i === 0 ? <strong key={i}>{line}</strong> : <span key={i}>{line}</span>))}
         </div>
       )}

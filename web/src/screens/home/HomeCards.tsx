@@ -13,37 +13,45 @@ import { useOpenDay } from '../diary/DaySheet'
 
 export function WeekAtAGlance({ sessions, noteDates }: { sessions: WorkoutSession[]; noteDates: Date[] }) {
   const openDay = useOpenDay()
+  const days = weekDays(sessions, noteDates)
+  const doneCount = days.filter((d) => d.isDone).length
+
   return (
-    <div class="card week">
-      {weekDays(sessions, noteDates).map((d) => {
-        const info = dayTypeInfo[d.dayType]
-        const tint = info.color
-        const fill = d.isDone ? tint : `color-mix(in srgb, ${tint} ${d.isPast ? 6 : 14}%, transparent)`
-        return (
-          <button
-            type="button"
-            class={`week-day plain${d.isToday ? ' today' : ''}`}
-            key={d.date.getTime()}
-            disabled={!canOpenDay(d.date)}
-            onClick={() => openDay(d.date)}
-            aria-label={`${d.label}, ${info.name}${d.isDone ? ', done' : ''}${d.hasNote ? ', has note' : ''}${d.isToday ? ', today' : ''}`}
-          >
-            <span class="week-label">{d.label}</span>
-            <span
-              class="week-cell"
-              style={{
-                background: fill,
-                color: d.isDone ? '#fff' : `color-mix(in srgb, ${tint} ${d.isPast ? 40 : 100}%, transparent)`,
-                boxShadow: d.isToday ? `inset 0 0 0 2px ${tint}` : undefined,
-              }}
+    <section class="card week-card" aria-labelledby="week-title">
+      <div class="home-card-head">
+        <h2 class="eyebrow" id="week-title">
+          This week
+        </h2>
+        <span class="small muted">
+          <span class="number">{doneCount}</span> of 7 days trained
+        </span>
+      </div>
+      <div class="week">
+        {days.map((d) => {
+          const info = dayTypeInfo[d.dayType]
+          const state = d.isDone ? 'done' : d.isToday ? 'today' : d.isPast ? 'past' : 'future'
+          return (
+            <button
+              type="button"
+              class={`week-day plain pressable is-${state}${d.isToday ? ' today' : ''}`}
+              style={{ '--tint': info.color }}
+              key={d.date.getTime()}
+              disabled={!canOpenDay(d.date)}
+              onClick={() => openDay(d.date)}
+              aria-label={`${d.label}, ${info.name}${d.isDone ? ', done' : ''}${d.hasNote ? ', has note' : ''}${d.isToday ? ', today' : ''}`}
             >
-              {d.isDone ? <Icon name="check" size={16} /> : info.name[0]}
-            </span>
-            <span class="week-dot" style={{ background: d.hasNote ? 'var(--text-secondary)' : 'transparent' }} />
-          </button>
-        )
-      })}
-    </div>
+              <span class="week-label" aria-hidden="true">
+                {d.label}
+              </span>
+              <span class="week-cell" aria-hidden="true">
+                {d.isDone ? <Icon name="check" size={16} /> : info.name[0]}
+              </span>
+              <span class={`week-dot${d.hasNote ? ' on' : ''}`} aria-hidden="true" />
+            </button>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 
@@ -51,67 +59,81 @@ export function DailyChecklist({ dayType }: { dayType: DayType }) {
   const done = useLive(() => completedTaskIds(db())) ?? new Set<string>()
   const tasks = dailyTasks(dayType)
   const count = tasks.filter((t) => done.has(t.id)).length
-  const all = count === tasks.length
+  const all = tasks.length > 0 && count === tasks.length
+  const progress = tasks.length ? count / tasks.length : 0
 
   return (
-    <div class="card">
-      <div class="row card-heading">
-        <strong>Daily Checklist</strong>
-        <span class="number small" style={{ fontWeight: 600, color: all ? 'var(--success)' : 'var(--text-secondary)' }}>
-          {count}/{tasks.length}
+    <section class={`card checklist${all ? ' all' : ''}`} aria-labelledby="checklist-title">
+      <div class="home-card-head">
+        <h2 class="card-title" id="checklist-title">
+          Daily checklist
+        </h2>
+        <span class="checklist-count number" aria-label={`${count} of ${tasks.length} done`}>
+          {count}
+          <span class="checklist-of">/{tasks.length}</span>
         </span>
       </div>
-      {tasks.map((t) => {
-        const checked = done.has(t.id)
-        const icon: IconName = isIconName(t.icon) ? t.icon : 'check'
-        return (
-          <button
-            key={t.id}
-            type="button"
-            class={`check-row plain${checked ? ' checked' : ''}`}
-            aria-pressed={checked}
-            onClick={() => void toggleTask(db(), t.id)}
-          >
-            <span class="check-box" aria-hidden="true">
-              {checked ? '✓' : ''}
-            </span>
-            <span class="grow">{t.label}</span>
-            <span class="check-icon" aria-hidden="true">
-              <Icon name={icon} size={20} />
-            </span>
-          </button>
-        )
-      })}
+      <div class="checklist-bar" aria-hidden="true">
+        <span style={{ transform: `scaleX(${progress})` }} />
+      </div>
+
+      <div class="checklist-rows">
+        {tasks.map((t) => {
+          const checked = done.has(t.id)
+          const icon: IconName = isIconName(t.icon) ? t.icon : 'check'
+          return (
+            <button
+              key={t.id}
+              type="button"
+              class={`check-row plain${checked ? ' checked' : ''}`}
+              aria-pressed={checked}
+              onClick={() => void toggleTask(db(), t.id)}
+            >
+              <span class="check-box" aria-hidden="true">
+                {checked && <Icon name="check" size={16} />}
+              </span>
+              <span class="grow check-label">{t.label}</span>
+              <span class="check-icon" aria-hidden="true">
+                <Icon name={icon} size={20} />
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
       {all && (
-        <div class="all-done">
-          <span style={{ color: 'var(--warning)' }}>
+        <div class="all-done" role="status">
+          <span class="all-done-star">
             <Icon name="star" size={16} />
           </span>
-          All done today! Great work.
+          All done today. Great work.
         </div>
       )}
-    </div>
+    </section>
   )
 }
 
 export function QuickStats({ sessions, wellness }: { sessions: WorkoutSession[]; wellness: WellnessEntry[] }) {
   const weight = latestBodyweight(wellness)
-  const stats: { title: string; value: string; icon: IconName }[] = [
-    { title: 'Total Workouts', value: String(sessions.length), icon: 'flame' },
-    { title: 'This Week', value: String(sessionsThisWeek(sessions)), icon: 'calendar' },
-    { title: 'Bodyweight', value: weight === undefined ? '--' : formatWeight(weight), icon: 'scale' },
+  const stats: { title: string; value: string; unit?: string; icon: IconName }[] = [
+    { title: 'Workouts', value: String(sessions.length), unit: 'total', icon: 'flame' },
+    { title: 'This week', value: String(sessionsThisWeek(sessions)), unit: 'sessions', icon: 'calendar' },
+    { title: 'Weight', value: weight === undefined ? '--' : formatWeight(weight), unit: weight === undefined ? undefined : 'lb', icon: 'scale' },
   ]
   return (
-    <div class="quick-stats">
+    <ul class="quick-stats" aria-label="Quick stats">
       {stats.map((s) => (
-        <div class="stat" key={s.title}>
-          <span style={{ color: 'var(--accent)' }}>
-            <Icon name={s.icon} size={18} />
+        <li class="stat" key={s.title}>
+          <span class="stat-title">
+            <Icon name={s.icon} size={14} />
+            <span class="ellipsis">{s.title}</span>
           </span>
-          <span class="stat-value number">{s.value}</span>
-          <span class="muted small ellipsis">{s.title}</span>
-        </div>
+          <span class="stat-value number">
+            {s.value}
+            {s.unit && <span class="quick-unit">{s.unit}</span>}
+          </span>
+        </li>
       ))}
-    </div>
+    </ul>
   )
 }

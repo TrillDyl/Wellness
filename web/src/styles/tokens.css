@@ -1,0 +1,98 @@
+/*
+ * Design tokens. Every colour, size, radius, shadow and motion value the app uses comes from here.
+ * Screens use these; they never hard-code values that a token already names.
+ */
+:root {
+  /* Surfaces: a near-black canvas with layered, slightly lifted panels. */
+  --bg: #0a0a0c;
+  --surface-1: rgb(23 23 27);
+  --surface-2: rgb(34 34 40);
+  --surface-3: rgb(48 48 56);
+  --glass: rgb(26 26 31 / 0.72);
+  --hairline: rgb(255 255 255 / 0.07);
+  --hairline-strong: rgb(255 255 255 / 0.12);
+  --highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
+
+  /* Text. */
+  --text-primary: #f5f5f7;
+  --text-secondary: rgb(161 161 170);
+  --text-tertiary: rgb(113 113 122);
+  --text-on-color: #fff;
+
+  /* Brand and status. Status colours always travel with an icon or words. */
+  --accent: rgb(255 77 79);
+  --accent-soft: rgb(255 77 79 / 0.14);
+  --success: rgb(48 209 88);
+  --success-soft: rgb(48 209 88 / 0.14);
+  --warning: rgb(255 179 64);
+  --warning-soft: rgb(255 179 64 / 0.14);
+  --gold: rgb(255 204 77);
+
+  /* Training days: each has a colour and a soft tint for backgrounds. */
+  --push: rgb(255 92 92);
+  --pull: rgb(80 150 255);
+  --legs: rgb(255 179 64);
+  --recovery: rgb(52 211 153);
+  --rest: rgb(167 139 250);
+
+  /* Type scale (px) and weights. Headlines tighten their tracking. */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+  --font-rounded: ui-rounded, 'SF Pro Rounded', -apple-system, system-ui, sans-serif;
+  --text-2xs: 11px;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 15px;
+  --text-md: 17px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 30px;
+  --text-display: 34px;
+  --tracking-tight: -0.022em;
+  --tracking-caps: 0.08em;
+
+  /* Spacing (4px grid). */
+  --space-2xs: 2px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 28px;
+  --space-3xl: 40px;
+  --gutter: 18px;
+
+  /* Shape. */
+  --radius: 22px;
+  --radius-inner: 16px;
+  --radius-button: 14px;
+  --radius-chip: 10px;
+  --radius-pill: 999px;
+
+  /* Depth. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px rgb(0 0 0 / 0.25);
+  --shadow-float: 0 12px 40px rgb(0 0 0 / 0.55), 0 2px 8px rgb(0 0 0 / 0.4);
+  --blur: saturate(180%) blur(24px);
+
+  /* Motion. Springy for things that move, quick ease for colour and opacity. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.089 24.9%, 1.079 28.4%, 1.035 35.1%, 1.003 41%, 0.993 47.1%, 1);
+  --dur-fast: 140ms;
+  --dur: 240ms;
+  --dur-slow: 420ms;
+  --press-scale: 0.97;
+
+  /* Layout. */
+  --tap: 44px;
+  --tabbar-height: 64px;
+  --tabbar-gap: 10px;
+  --content-max: 560px;
+
+  /* Older names, kept so every screen keeps working while it is restyled. */
+  --background: var(--bg);
+  --card: var(--surface-1);
+  --card-lighter: var(--surface-2);
+  --separator: var(--hairline);
+
+  color-scheme: dark;
+}

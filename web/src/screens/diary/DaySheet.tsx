@@ -76,8 +76,10 @@ export function DaySheet({ date, onClose }: { date: Date; onClose: () => void })
   const links = data ? dayLinks(day, data.wellness, data.sessions) : undefined
   const title = day.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 
+  const relative = relativeDay(day)
+
   return (
-    <div class="overlay-screen" role="dialog" aria-modal="true" aria-label={title}>
+    <div class="overlay-screen day-sheet" role="dialog" aria-modal="true" aria-label={title}>
       <header class="overlay-bar">
         <span class="bar-button" />
         <strong>{title}</strong>
@@ -85,10 +87,15 @@ export function DaySheet({ date, onClose }: { date: Date; onClose: () => void })
           Done
         </button>
       </header>
-      <div class="overlay-content">
+      <div class="overlay-content day-content">
+        <div class="sheet-date">
+          <span class="eyebrow">{relative ?? day.toLocaleDateString(undefined, { weekday: 'long' })}</span>
+          <span class="sheet-date-date">{day.toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+        </div>
+
         <div class="day-tiles">
           {links?.weight !== undefined ? (
-            <Tile icon="scale" title="Weigh-in" value={`${formatWeight(links.weight)} lb`} tint="var(--accent)" />
+            <Tile icon="scale" title="Weigh-in" value={formatWeight(links.weight)} unit="lb" tint="var(--accent)" />
           ) : (
             <Tile icon="scale" title="No weigh-in" />
           )}
@@ -96,16 +103,16 @@ export function DaySheet({ date, onClose }: { date: Date; onClose: () => void })
           {links && links.workouts.length === 0 && <Tile icon="dumbbell" title="No workout" />}
         </div>
 
-        <div class="card">
-          <div class="row card-heading">
-            <strong>Note</strong>
+        <div class="card note-card">
+          <div class="note-head">
+            <span class="eyebrow">Note</span>
             {note && <span class="small tertiary">Edited {relativeTime(note.updatedAt)}</span>}
           </div>
           <textarea
             class="note-field"
             aria-label="Note"
             placeholder="How did today go?"
-            rows={photo ? 2 : 6}
+            rows={photo ? 3 : 7}
             value={text ?? ''}
             disabled={text === undefined}
             onInput={(e) => write(e.currentTarget.value)}
@@ -120,9 +127,14 @@ export function DaySheet({ date, onClose }: { date: Date; onClose: () => void })
               </button>
             </div>
           ) : (
-            <button type="button" class="text-button accent add-photo" disabled={loadingPhoto || !data} onClick={() => picker.current?.click()}>
-              <Icon name="photo" size={20} />
-              {loadingPhoto ? 'Adding Photo…' : 'Add Photo'}
+            <button type="button" class="plain add-photo pressable" disabled={loadingPhoto || !data} onClick={() => picker.current?.click()}>
+              <span class="add-photo-icon">
+                <Icon name="photo" size={20} />
+              </span>
+              <span class="grow">
+                <span class="block small-strong">{loadingPhoto ? 'Adding Photo…' : 'Add Photo'}</span>
+                <span class="block small tertiary">A progress shot, a meal, the view.</span>
+              </span>
             </button>
           )}
           <input
@@ -136,6 +148,7 @@ export function DaySheet({ date, onClose }: { date: Date; onClose: () => void })
             }}
           />
         </div>
+        <p class="small tertiary day-saved">Saves as you type.</p>
       </div>
 
       {photoMenu && (
@@ -150,10 +163,10 @@ export function DaySheet({ date, onClose }: { date: Date; onClose: () => void })
       )}
 
       {fullPhoto && photo && (
-        <div class="full-photo" role="dialog" aria-modal="true" aria-label="Photo">
+        <div class="full-photo" role="dialog" aria-modal="true" aria-label="Photo" onClick={(e) => e.target === e.currentTarget && setFullPhoto(false)}>
           <img src={photo} alt="Diary photo" />
           <button type="button" class="photo-menu close" aria-label="Close" onClick={() => setFullPhoto(false)}>
-            ✕
+            <Icon name="close" size={18} />
           </button>
         </div>
       )}
@@ -161,14 +174,26 @@ export function DaySheet({ date, onClose }: { date: Date; onClose: () => void })
   )
 }
 
-function Tile({ icon, title, value, tint }: { icon: IconName; title: string; value?: string; tint?: string }) {
+/** "Today" or "Yesterday" for the two most recent days, otherwise nothing. */
+function relativeDay(day: Date): string | undefined {
+  const today = startOfDay(new Date()).getTime()
+  const diff = Math.round((today - day.getTime()) / 86_400_000)
+  return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : undefined
+}
+
+function Tile({ icon, title, value, unit, tint }: { icon: IconName; title: string; value?: string; unit?: string; tint?: string }) {
   return (
-    <div class="day-tile">
-      <span style={{ color: tint ?? 'var(--text-tertiary)' }}>
-        <Icon name={icon} size={18} />
+    <div class={`day-tile${value ? '' : ' empty-tile'}`} style={tint && value ? { '--tile-icon': tint } : undefined}>
+      <span class="day-tile-top">
+        <span class="day-tile-icon">
+          <Icon name={icon} size={18} />
+        </span>
       </span>
-      <span class="muted small">{title}</span>
-      <span class={`metric-small number${value ? '' : ' tertiary'}`}>{value ?? '—'}</span>
+      <span class="day-tile-label">{title}</span>
+      <span class="day-tile-value">
+        <span class="number">{value ?? '—'}</span>
+        {value && unit && <span class="day-tile-unit"> {unit}</span>}
+      </span>
     </div>
   )
 }
@@ -177,18 +202,19 @@ function WorkoutTile({ session, onOpen }: { session: WorkoutSession; onOpen: () 
   const info = dayTypeInfo[asDayType(session.dayType)]
   const sets = setCount(session)
   return (
-    <button type="button" class="day-tile plain" onClick={onOpen}>
-      <span class="row">
-        <span style={{ color: info.color }}>
+    <button type="button" class="day-tile plain pressable workout-tile" style={{ '--tile': info.color }} onClick={onOpen}>
+      <span class="day-tile-top">
+        <span class="day-tile-icon">
           <Icon name="dumbbell" size={18} />
         </span>
         <span class="chevron" aria-hidden="true">
           ›
         </span>
       </span>
-      <span class="muted small">{info.name}</span>
-      <span class="metric-small number">
-        {sets} {sets === 1 ? 'set' : 'sets'}
+      <span class="day-tile-label">{info.name}</span>
+      <span class="day-tile-value">
+        <span class="number">{sets}</span>
+        <span class="day-tile-unit"> {sets === 1 ? 'set' : 'sets'}</span>
       </span>
     </button>
   )

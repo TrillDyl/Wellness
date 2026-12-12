@@ -2,12 +2,14 @@
  * Port of BodyweightTrendChart (plus BodyweightCard's numbers when `summary` is set). The y-axis
  * hugs the data so half-pound changes show; days with a diary note get a ringed point.
  */
+import { Icon } from '../../icons'
 import { LineChart } from '../../components/LineChart'
 import { isSameDay } from '../../domain/dates'
 import { formatWeight } from '../../domain/format'
 import type { DiaryEntry, WellnessEntry } from '../../domain/models'
 import { bodyweightSummary, weightPoints } from '../../domain/stats'
 import { useOpenDay } from '../diary/DaySheet'
+import { DeltaChip } from './DeltaChip'
 
 const shortDate = (d: Date) => d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
@@ -26,6 +28,9 @@ export function BodyweightChart({ entries, notes, height, summary = false }: Pro
   if (!numbers) {
     return summary ? (
       <div class="empty chart-empty">
+        <span class="chart-empty-icon">
+          <Icon name="scale" size={24} />
+        </span>
         <strong>Not enough weigh-ins</strong>
         <span class="muted small center">Log your weight on two or more mornings to see a trend.</span>
       </div>
@@ -39,16 +44,16 @@ export function BodyweightChart({ entries, notes, height, summary = false }: Pro
     <>
       {summary && (
         <div class="chart-summary">
-          <div>
-            <div class="hero number">{formatWeight(numbers.latest.weight)} lb</div>
-            <div class="muted small">{shortDate(numbers.latest.date)}</div>
-          </div>
-          <div class="right">
-            <div class="muted small">Since {shortDate(numbers.first.date)}</div>
-            <div class="metric number">
-              {change >= 0 ? '+' : '−'}
-              {formatWeight(Math.abs(change))} lb
+          <div class="summary-main">
+            <div class="small muted summary-label">Latest · {shortDate(numbers.latest.date)}</div>
+            <div class="summary-value">
+              <span class="hero number">{formatWeight(numbers.latest.weight)}</span>
+              <span class="stat-unit">lb</span>
             </div>
+          </div>
+          <div class="summary-side">
+            <DeltaChip change={change} tone="neutral" />
+            <div class="small tertiary">since {shortDate(numbers.first.date)}</div>
           </div>
         </div>
       )}
@@ -63,7 +68,11 @@ export function BodyweightChart({ entries, notes, height, summary = false }: Pro
         onActivate={(i) => openDay(points[i].date)}
         describe={(p) => [`${formatWeight(p.value)} lb`, `${shortDate(p.date)}${p.ring ? ' · has a note' : ''}`]}
       />
-      {summary && <div class="small tertiary chart-foot">{points.length} weigh-ins</div>}
+      {summary && (
+        <div class="small tertiary chart-foot">
+          {points.length} weigh-ins · rings mark diary notes · tap a day to open it
+        </div>
+      )}
     </>
   )
 }
